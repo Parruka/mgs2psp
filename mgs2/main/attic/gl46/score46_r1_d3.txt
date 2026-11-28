@@ -1,0 +1,62 @@
+== 1. EVERY WINDOW, ms a PSP step [C model]: main (game, plan, hash) | ME (with the digest) | P = max(main, 0.8 ME) [I] || main + ME: instr, I-miss, D-miss a step
+  d1     NOT RUN
+  d2     NOT RUN
+  d3     26,210 t22 K-N2 ship+people native (deck)    main  30.53 (game  10.01, plan  7.20, hash  0.05)  ME  39.09 (0.8:  31.27)  dig  0.00  P  31.27 ME   ||   8940431  39899  66491
+  d3.1   26,310 t23 K-N2 + ALL (deck)                 main  30.45 (game  10.13, plan  7.24, hash  0.04)  ME  39.00 (0.8:  31.20)  dig  0.00  P  31.20 ME   ||   8903262  40075  66424
+  d3.2   26,410 t24 K-N2 ship+people native (deck)    main  30.99 (game  10.35, plan  7.32, hash  0.05)  ME  38.47 (0.8:  30.78)  dig  0.00  P  30.99 main ||   8933213  39839  66062
+  d3.3   26,510 t25 K-N2 + S (deck)                   main  30.62 (game  10.17, plan  7.19, hash  0.05)  ME  38.61 (0.8:  30.88)  dig  0.00  P  30.88 ME   ||   8849707  40311  66364
+  d3.4   26,610 t26 K-N2 ship+people native (deck)    main  30.49 (game  10.12, plan  7.16, hash  0.05)  ME  38.61 (0.8:  30.89)  dig  0.00  P  30.89 ME   ||   8834705  40267  66247
+  d3.5   26,710 t27 K-N2 + P (deck)                   main  30.33 (game  10.19, plan  7.06, hash  0.04)  ME  37.85 (0.8:  30.28)  dig  0.00  P  30.33 main ||   8718430  39662  65371
+  d3.6   26,810 t28 K-N2 ship+people native (deck)    main  30.68 (game  10.12, plan  7.24, hash  0.05)  ME  38.65 (0.8:  30.92)  dig  0.00  P  30.92 ME   ||   8880222  40053  66414
+  d3.7   26,910 t29 K-N2 + ALL (deck)                 main  30.55 (game  10.22, plan  7.25, hash  0.04)  ME  39.10 (0.8:  31.28)  dig  0.00  P  31.28 ME   ||   8941611  40140  66401
+  d4     NOT RUN
+  r1     29,010 t50 K-N2BV (rain wait)                main  50.07 (game  24.19, plan  2.68, hash  0.36)  ME  15.07 (0.8:  12.06)  dig  0.00  P  50.07 main ||   9771058  29252  41623
+  r1.1   29,110 t51 K-N2BV + F (rain wait)            main  78.20 (game  33.46, plan 10.02, hash  1.21)  ME  53.34 (0.8:  42.67)  dig  0.00  P  78.20 main ||  16231258  99687 119113
+  r1.2   29,210 t52 K-N2BV (rain wait)                main  78.95 (game  33.24, plan  9.99, hash  1.21)  ME  53.35 (0.8:  42.68)  dig  0.00  P  78.95 main ||  16338010 100519 119328
+  r1.3   29,310 t53 K-N2BV + ALL (rain wait)          main  72.00 (game  32.13, plan  9.93, hash  0.90)  ME  52.70 (0.8:  42.16)  dig  0.00  P  72.00 main ||  15139930  99605 113629
+  r1.4   29,410 t54 K-N2BV (rain wait)                main  76.99 (game  33.16, plan  9.40, hash  0.95)  ME  48.11 (0.8:  38.48)  dig  0.00  P  76.99 main ||  15430542  96626 111911
+  r1.5   29,510 t55 K-N2BV + P (rain wait)            main  74.81 (game  33.10, plan  9.31, hash  0.71)  ME  47.94 (0.8:  38.35)  dig  0.00  P  74.81 main ||  15043521  96753 110177
+  r1.6   29,610 t56 K-N2BV (rain wait)                main  76.29 (game  32.91, plan  9.35, hash  0.95)  ME  48.47 (0.8:  38.78)  dig  0.00  P  76.29 main ||  15347700  97567 111484
+  r1.7   29,710 t57 K-N2B native + B, bound 4 (rain wait) main  77.40 (game  33.65, plan  9.32, hash  0.95)  ME  48.10 (0.8:  38.48)  dig  0.00  P  77.40 main ||  15486093  96740 112354
+  r2     NOT RUN
+  r3     NOT RUN
+  gd     16,110 guard cfg main-drawing                NOT RUN
+  gd.1   21,110 guard cfg main-drawing                NOT RUN
+  gd.2   23,110 guard cfg main-drawing                NOT RUN
+  gd.3   27,510 guard cfg main-drawing                NOT RUN
+== 2. THE LEVERS: each lever turn minus the mean of its two base neighbours (ms a PSP step): main (game | runtime, plan and other | hash)  ME  P
+  -- deck, P (K-N2 + P minus K-N2): 1 pairs
+     t27 - (t26 + t28)/2: main  -0.26 (game  +0.08 | rt  -0.32 | hash  -0.01)  ME  -0.78  P  -0.57
+     MEAN of 1: main  -0.26 (range -0.26 .. -0.26; game  +0.08 | rt  -0.32 | hash  -0.01)  ME  -0.78 (range -0.78 .. -0.78)  P  -0.57
+  -- deck, S (K-N2 + S minus K-N2): 1 pairs
+     t25 - (t24 + t26)/2: main  -0.13 (game  -0.07 | rt  -0.06 | hash  +0.00)  ME  +0.06  P  -0.05
+     MEAN of 1: main  -0.13 (range -0.13 .. -0.13; game  -0.07 | rt  -0.06 | hash  +0.00)  ME  +0.06 (range +0.06 .. +0.06)  P  -0.05
+  -- deck, ALL (K-N2 + ALL minus K-N2): 1 pairs
+     t23 - (t22 + t24)/2: main  -0.31 (game  -0.05 | rt  -0.25 | hash  -0.01)  ME  +0.22  P  +0.07
+     MEAN of 1: main  -0.31 (range -0.31 .. -0.31; game  -0.05 | rt  -0.25 | hash  -0.01)  ME  +0.22 (range +0.22 .. +0.22)  P  +0.07
+  -- rain wait, F: t51 - t52, ONE neighbour (t50 is no base turn: the rain begins in it), not in a mean: main  -0.75 (game  +0.22 | rt  -0.97 | hash  +0.00)  ME  -0.01  P  -0.75
+  -- rain wait, P (K-N2BV + P minus K-N2BV): 1 pairs
+     t55 - (t54 + t56)/2: main  -1.82 (game  +0.06 | rt  -1.65 | hash  -0.24)  ME  -0.35  P  -1.82
+     MEAN of 1: main  -1.82 (range -1.82 .. -1.82; game  +0.06 | rt  -1.65 | hash  -0.24)  ME  -0.35 (range -0.35 .. -0.35)  P  -1.82
+  -- rain wait, ALL (K-N2BV + ALL minus K-N2BV): 1 pairs
+     t53 - (t52 + t54)/2: main  -5.97 (game  -1.07 | rt  -4.72 | hash  -0.18)  ME  +1.98  P  -5.97
+     MEAN of 1: main  -5.97 (range -5.97 .. -5.97; game  -1.07 | rt  -4.72 | hash  -0.18)  ME  +1.98 (range +1.98 .. +1.98)  P  -5.97
+== 3. THE SPREAD: a base turn minus the base turn two turns before (no lever between the kinds: what a difference moves by)
+  deck      3 differences: main t24 +0.46 t26 -0.49 t28 +0.19 | mean of |main| 0.38, of |ME| 0.26
+  rain wait 3 differences: main t52 +28.88 t54 -1.97 t56 -0.69 | mean of |main| 10.51, of |ME| 14.63
+== 4. gl45 MINUS gl44, the same turn and kind (no lever: the new code, the cfg (MGS2_NGE_HPROBE=0) and the new profile / order)
+  t57 K-N2B    gl45 main  77.40 ME  48.10 | gl44 main  77.08 ME  49.08 | main  +0.32 (game +0.06 | rt +0.26 | hash -0.00)  ME  -0.97
+  t58 NOT RUN
+  t60 NOT RUN
+  t62 NOT RUN
+== 5. THE GUARD WINDOWS (gl38's guard cfg, B, V44 and gl45's cuts off), whole windows: gl45 | gl44 | gl36 (exp40 x36); I-misses <= gl36 + 2 %?
+  16,110 guard cfg main-drawing      NOT RUN
+  21,110 guard cfg main-drawing      NOT RUN
+  23,110 guard cfg main-drawing      NOT RUN
+  27,510 guard cfg main-drawing      NOT RUN
+== 6. EXPECTED GAIN on the PSP, ms a step: [C model] mean of the pairs, main CPU (the rain is main-CPU-bound) | x 0.87 [I] (the model's ms to the PSP's)
+   rain wait P   n 1: main  -1.82 (range -1.82 .. -1.82)  ME  -0.35 | PSP main [I]  -1.59
+   rain wait ALL n 1: main  -5.97 (range -5.97 .. -5.97)  ME  +1.98 | PSP main [I]  -5.19
+   deck      P   n 1: main  -0.26 (range -0.26 .. -0.26)  ME  -0.78 | PSP main [I]  -0.22
+   deck      S   n 1: main  -0.13 (range -0.13 .. -0.13)  ME  +0.06 | PSP main [I]  -0.11
+   deck      ALL n 1: main  -0.31 (range -0.31 .. -0.31)  ME  +0.22 | PSP main [I]  -0.27
