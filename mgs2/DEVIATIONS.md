@@ -138,6 +138,7 @@ The game makes the same decisions on the PC, both emulators and your PSP in ever
   - **P45: the old people builder returns at once on unshown steps of native-people turns; the reuse check's cheaper sums (`OPT2_P45A`,
     `OPT2_P45B`, MGS2_OPT2 bits 24, 25 = 0x03000000; t45/boot/np6_stub.h `np6_lite_skip`, t45/boot/nge_stub.h `n6_csum2`; built and
     gated in attic/gl45).**
+    - **On the PSP (gl45, 2026-11-28) [C]:** P alone -1.15 ms a rain step (t55, one pair); with F and S (ALL) -5.89 (3 pairs); builder returned 9,611 in the rain, run there 0; hashes and pictures equal.
     - **What:**
       - a (bit 24): P12e8b8 (the game's people builder) is already stubbed on every FULL pipeline call of a turn whose people are
         native (rt_nat_p06, arm 3). On a REDUCED call (`g_dg_lite`: the step's picture is not shown, the game's clock is stopped,
@@ -173,6 +174,7 @@ The game makes the same decisions on the PC, both emulators and your PSP in ever
   - **S45: StoreMatrixObjs and the sea's builder return at entry on unshown steps (`OPT2_S45_SM`, `OPT2_S45_SEA`, MGS2_OPT2 bits 26,
     27 = 0x0c000000; t45/boot/dg_lite.h `GEN_S45`, boot/gen_pre.h and boot_g0/gen_pre.h FN_ENTER, t45/boot/s45_stub.h `rt_s45`;
     anatomy: pipeline_anatomy_2026-11-27.md section 5; built and gated in attic/gl45).**
+    - **On the PSP (gl45, 2026-11-28) [C]:** S alone -3.43 ms a rain step (t61, one pair); with F and P (ALL) -5.89 (3 pairs); walk ALL -8.81; hashes and pictures equal.
     - **What:** on a reduced pipeline call (`g_dg_lite`) the translated functions 0x120860 (StoreMatrixObjs: the objects' matrices
       for the picture's packets) and 0x13bf78 (the sea's builder) return at their entry. The pipeline call runs with the game's clock
       stopped (rt_dg_call: OPT_ZT, the time set back at its end), so no game time is owed for the skipped polls. Not done: the
