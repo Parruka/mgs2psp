@@ -1,0 +1,7 @@
+the image ends at 0b253900, gl44's end (text +208 B, data +16 B; the link's pads keep .rodata, the .bss head
+and every ME-shared group at gl44's cache offsets, as before). On the emulator [C emu]:
+  - the route's worst moment is the texture table's event at vb 536: 87 KB above the break + 34 KB free top = 122 KB (gl44:
+    87 + 34 = 122; THE GATE: at least 32 KB);
+  - the ME heap events' lowest room + top: 110 KB (vb 23,676; gl44 110);
+  - textures refused for want of memory: 0;
+  - at the end, malloc can give 80 KB in 1 block (gl44: 80 KB in 1).

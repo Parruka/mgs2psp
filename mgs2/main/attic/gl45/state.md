@@ -268,3 +268,118 @@
 - rt45a.out: t0 rc 0 09:49, t1 10:00, t2 10:08, t3 10:14, mu 10:21; chain45.out "rt45a gates ok 10:21:54" (traces t0, t1, t2 against
   hashref_gl45pgo and t3, mu against hashref_gl38: 0 differ each).  rt45b.sh started 10:22 (merge done: lay/t0n.it, t1n.it; caps in
   rt45b.out); order_s1 then order_s2 (gl44: 35 + 29 min).  chain45c.sh waits behind it (block 11).
+
+## 15 2026-11-28 11:07 UTC: order_s1 done, order_s2 running
+- order_s1 rc 0 11:03:31 (41 min): fetch-run sums, training windows: seed (gl44's order_s2 on gl45's code) 9,964,262 -> 8,028,298;
+  test windows 580,815 -> 473,582.  Seed: listed 2,134, kept 2,133, gone 1 (dz_tmp), newly hot appended 5 (f45_spr_start,
+  n6_csum2.constprop.0, rt_s45, xvert, xruns).  order_s2 started 11:03 (gl44: 29 min).  chain45c.sh waits (block 11).
+
+## 16 2026-11-28 11:45 UTC: order_s2 done; first final link put aside (layout gap); second final link with ord/s2p runs
+- order_s2 rc 0 11:33:35: training sums 8,028,298 -> 7,837,355, test 473,582 -> 457,795; the 8 guard windows under their caps
+  (179,977 / 200,492 / 113,895 / 114,701 / 9,012 / 8,114 / 158,158 / 143,141 against 196,176 / 224,551 / 131,162 / 135,519 /
+  10,358 / 9,179 / 166,473 / 156,498).
+- First final link (fl45.sh s2, 11:34:45; records in build_gl45/first_link/): all gates passed (10 of 10 byte-equal, imports 134/134,
+  ME checks PASS, EBOOT e13cf0d2), but rt_new45 on its real addresses gave 7,929,868 against the search's 7,837,355 (+92,513, +1.2 %;
+  gl44 +112): the surplus sits in the three ALL training windows (29,101 / 30,501 / 30,901: +24 k each of ~420 k, 5 vblanks each,
+  so about 1 ms a step in ALL turns by the model's formula) and trace 2.  Cause [C]: the order lists 8 functions of bbox.o (bb_slow,
+  bdec, bkey, bhex, bb_disc_clock, bb_put, bb_make, bb_thread; one shared .text, not in layout_order.py's object list), the layout
+  tool leaves them to the linker, so the list's tail after them (f45_spr_start, n6_csum2.constprop.0 and others) sits up to 2,388
+  bytes lower than the search placed it.  gl44 had the same 8 but nothing hot behind them.
+- Fix (no new search): tools/padbb45.py writes ord/s2p = ord/s2 plus a gap of each such function's size at its listed place
+  (layout_elf.ld 465eb256; the overlay scripts unchanged).  Trial link psp_p + layout_sim -new: deck 5,569,154 + w01a 2,268,236 =
+  7,837,390 (the search's + 35); windows 6 / 12 / 14 = 407,750 / 421,724 / 421,967 = the search's; guard windows 179,977 / 200,492 /
+  113,895 / 114,701 / 9,029 / 8,131 / 158,158 / 143,141 (under caps).  Text grows 2,388 B (RO_PAD takes it; .rodata stays).
+- Stopped by PID 11:41: chain45c.sh (1510), its fin45.sh, two model45.sh streams and their three emulators (f2, r1, d1 unfinished).
+  Deleted (literal paths): psp, psp_t, psp_b, psp_p, pk_f45, emu_f2, ms/d1, ms/r1, ms/em_f2 and those runs' .out files.
+- RUNNING since 11:41:50: `sh chain45d.sh > chain45d.out` (pid 11894) = fl45.sh s2p (fl45.out) -> gates -> fin45.sh (fin45.out;
+  pk_f45; emulator f2, f3, fh1, fh0 one at a time) beside model45.sh psp r1 r2 r3 g (model45_fa.out) and d1 d2 d3 d4
+  (model45_fb.out).  If cut: fin45.sh refuses when pk_f45 exists, model45.sh a batch when ms/<tag> exists: delete the unfinished
+  ones by literal path and rerun those parts only.
+- NEXT: tools/score45.py > score45_final.txt; docs/fill/*.txt (EMUHASH MEMORY MODEL SHOW; EMU PCOST PRET SCOST; COST GATES);
+  tools/mkreadme45.py; pack45.sh; copies to attic/gl45 (README, score, deviations_draft, harness_draft); mirror45.py; hand-back.
+
+## 17 2026-11-28 12:12 UTC: second final link done (EBOOT 6cf8113c); fin45 and the models run; ONE OPEN POINT (d1's hash at 25,000)
+- chain45d.out: fl45.sh s2p rc 0 11:42:16: pads as before (RO_PAD 0x1869: the pinned function's 8 KB alignment takes the gaps), 10 of
+  10 byte-equal, .rodata +0, _end 0x0b253900, imports 134/134 0 differences, ME checks PASS; rt_new45 on real addresses: deck
+  5,569,154 + w01a 2,268,236 = 7,837,390 (search 7,837,355), the 8 guard windows the search's (+17 at most), all under caps.
+- fin45.sh: f2 62/62 0 differ (515 s), f3 62/62 0 differ; fh1, fh0 running (em_fh1.out, em_fh0.out; fin45.out at the end).
+- Models: r1 rc 0 (59 lines, 0 differ), d2 rc 0 (51 lines, 0 differ), r2 done?, r3 / d3 running; then g, d4.
+- OPEN: d1 (windows t3-t10, run's end 25,100, profiling emulator) rc 1: ONE hash line differs, vb 25,000 (ee 87320f2a against
+  dad72b52; iop and vfb equal; 24,500 equal).  f2 (plain emulator, whole run) has the reference's value at 25,000; d2 (profiling
+  emulator, windows from 25,110) too; x25/e25100 (plain emulator, end 25,100, script x25/run25.sh) too.  So neither the build nor
+  the run's end nor the profiling emulator alone; left: the profile windows before 25,000.  Tests running since 12:09 (pgo.sh
+  model, tags x9 = window 24,910-24,990 only, x38 = d1's windows without t9's; outputs x25/pgo_x9.out, x25/pgo_x38.out; game
+  folders ms/x9, ms/x38 are NOT deleted by the script: look at split.25000 there, then delete by literal path).
+
+## 18 2026-11-28 14:55 UTC (after the 12:24 cut and the 14:30 reset): gates and models complete; two findings being settled
+- fin45.out (done 12:21:28, read): f2, f3, fh1 62/62 = hashref_gl45, fh0 62/62 = hashref_gl38; f2 / f3 content of t67 (50) and t73
+  (11) = the twin's sch arm; XP check f3 120,645 plans DIFFERING 0 (f2 720, 0); turnchk45 PASS x3; heap at vb 536: 87 + 34 = 122 KB
+  (gl44 122), lowest room + top 110 KB at 23,676, textures refused 0, 80 KB in 1 block at the end; imports 134/134, ME checks PASS;
+  reader rd/rd45pc_f.py (5b20ddfd): HASHES / DIGESTS / CONTENT EQUAL, SCHEDULE CHECK none; rdbbox REACHED ITS END.  pk_f45: EBOOT
+  6cf8113c, cfg 943fa6f6, hashref 298f4eab.
+- Models: r1 r2 r3 d2 d3 d4 rc 0 (0 differ); gd was cut at 12:24, rerun 14:34-14:42 rc 0 (55 lines, 0 differ; model45_fg.out).
+  score45_final.txt written (127 lines): rain wait ALL 3 pairs main -6.92 (-7.85 .. -6.19), F -1.00 (t63; t51 one-sided -1.15),
+  P -1.63, S -3.62; walk ALL -11.02 (-12.34, -9.71); steady deck all within +-0.3; gl45 - gl44 base turns +0.12 .. +0.32; guard
+  windows PASS (-3.2 % .. -11.7 % I-misses under gl36).
+- FINDING 1 (d1's hash at 25,000, profiling emulator): x9 (window t9 only) 0 differ, x38 (d1's windows without t9) 0 differ, x1
+  (d1's 8 windows again) 1 differ at 25,000 with ANOTHER value (4fbba1c2; d1 87320f2a; reference dad72b52): not deterministic.
+  x25/x1/split.25000 = x1's EE RAM at 25,000; x25/run25.sh g25100 (plain emulator, end 25,100, hashref line 25,000 spoilt on
+  purpose: x25/hashref_bad25000.txt) running since 14:47 for the good run's dump; then compare the two dumps.
+- FINDING 2 (fin45.out line 71): fh1 against fh0, kind c: content differs in ONE frame, vb 29,086 (t50, the rain's first frame;
+  same counts: 23,158 words, 1,178 batches, 5,722 PRIMs; values differ).  x25 runs (plain emulator, h1's cfg, end 29,200): t50's
+  word e03ff9ff (B, no V44) -> h1's content (ca4b2a6a); t50's word e01ff9ff (no B logic, no V44, bound still 4) -> h0's
+  (1995b3a4).  So option B's logic bit alone changes that frame; V44, the native path, the bound kind and gl45's cuts do not.
+  New only because gl45's table has B in t50 (gl44's t50 was K-A).  To report; not a gl45 cut's matter.
+- NEXT: settle finding 1; docs/fill (SHOW, MEMORY, EMUHASH written; MODEL, EMU, PCOST, PRET, SCOST, COST, GATES to write);
+  mkreadme45.py; pack45.sh; attic copies; mirror45.py; hand-back.  Scratch to delete by literal path: ms/x1, x25 dumps.
+
+## 19 2026-11-28 15:34 UTC: FINDING 1 SETTLED: the profiling emulator's fault, not gl45's (a new agent continues from block 18)
+- Found on disk from after block 18 (the earlier agent's last tests, read): x2 = d1's cfg again on the profiling emulator: vb 25,000
+  ee 4fbba1c2 (= x1; x1 and x2 have the same counters in all 8 windows); xn = the never cfg (cuts off) with d1's 8 windows, against
+  tw/x86/hashref_never: 0 differ; x44 = gl44's package with d1's 8 windows, against gl44's hashref: 0 differ; x25/g25100 (plain
+  emulator, end 25,100, x25/hashref_bad25000.txt) wrote its EE RAM at 25,000 (x25/g25100/split.25000) and gives the reference at
+  every line; rh/x86/out_ww2.log = a read-hash twin run with MGS2_WWATCH on the differing words (below).
+- THE DUMPS [C emu]: x25/g25100/split.25000 (plain, good) against x25/x1/split.25000 (profiling, x1): 35 words of the 32 MB differ,
+  all in 0x1485d80-0x1485db0 (4 words) and 0x1486470-0x1486568 (31 words, 8-byte stride), every one a float a few units in the last
+  place apart (d = +1 in 21, +2 / +3 in 9, -2 once, +6 / +8 / +9 / +15 in 4: rounding, carried through a few operations).  Nothing
+  else in EE RAM differs (the matrix they come from, 0x1b99f0, is equal).
+- WHO WRITES THEM [C twin, out_ww2.log, writers named by addr2line on rh/x86/boot]: the buffer is rebuilt every 18 vblanks (24,881,
+  24,899, ..., 24,972, 24,990): P13fdd8 (a clear-to-zero loop) then P125f78 (the VU0 matrix-times-vectors group over
+  NAT_BS_MAT 0x1b99f0: VFPU vmul.q / vadd.q fast path, its C fallback) and, every vblank, the stage's quadword copy S_d01t_P329668.
+  The last rebuild before 25,000 is at vb 24,990 = the last vblank of profile window t9 (prof 24910 24990), where the harness
+  turns g_emuprof off and PspProf switches mode.
+- THE PROFILING EMULATOR IS NOT DETERMINISTIC HERE [C emu]: d1, x1 and x2 ran the same EBOOT (6cf8113c), the same 57 config lines
+  (md5 of the log's config lines eb872bf0 in all three) and the same pad: d1 gave 87320f2a, x1 and x2 4fbba1c2; the first window's
+  instruction total differs already (d1 1,424,531,456; x1 1,421,959,168).  Its stderr reports mul.s / div.s / sqrt.s / cvt.s.w found
+  in a stale host rounding mode in every run (x1: 1,857,161 of 102.6 M, 459,163 with another result; corrected by the 11-23 patch),
+  i.e. the stale-mode condition is still frequent; ops the patch does not route through FcrOp (VFPU ops outside vadd / vsub / vmul /
+  vdiv's PPSSPP_VFPU_RN block, the switch between interpreter and JIT at a window's edge) are the likely remaining leak [I: not
+  located to the instruction; the tool is not used for state, only for counts].
+- THE PLAIN EMULATOR ON THE SAME WINDOWS AND CFG [C emu]: x25/pd1 = runc.sh with x25/mgs2_gl45_d1prof.cfg (cfg/mgs2_gl45.cfg less
+  vblanks / MGS2_GL_SHOT + d1's 8 "prof A B all" lines + vblanks 25100; the log's config lines IDENTICAL to d1's; the harness's 16
+  "emulator profile on/off" lines are in the log): 50 of 50 hash lines = pk_f45/hashref.txt, vb 25,000 ee dad72b52 (d1 87320f2a).
+  The harness's "prof" lines only write the flag word g_emuprof (psp/main_psp.c): no game state.  So: the build, the cfg and the
+  windows give the reference; only the profiling emulator differs.  VERDICT (a): a model-tool fault that does not touch the build.
+  The model's figures: d1's last window (t10, 25,010-25,090) ran on a state 35 floats off; t10 is used only as a neighbour of S t11
+  (-0.46), which MODEL (c) already lists as no reading (the first deck scenes).
+- Written: docs/fill/GATES.txt (with KNOWN (1) and (2)); README.tpl.txt: a "Known" paragraph after the SHOW block (finding 2 and
+  finding 1 in the owner's words).
+- NEXT: mkreadme45.py -> README.txt and the drafts; pack45.sh; md5 checks; attic copies; mirror45.py; scratch clean-up; hand-back.
+
+## 20 2026-11-28 15:38 UTC: package build_gl45/deliver made and checked; attic copies; mirror; gl45 COMPLETE (not shipped)
+- tools/mkreadme45.py: README.txt (297 lines, longest 150), docs/deviations_draft.md, docs/harness_draft.md (all tokens filled;
+  GATES.txt new).  No internal wording in README.txt.
+- pack45.sh -> build_gl45/deliver, 16 files [C]: EBOOT.PBP 6cf8113c26e97a1995379d7863633508, ovl_d00t 60a10bb4, ovl_d01t 6fd52dbe,
+  ovl_init 9c322489, ovl_n_title 36481ebf, ovl_r_title 6a5832f7, ovl_r_tnk0 82a85775, ovl_w00a e2084650, ovl_w01a fe2ddf7b,
+  mgs2.cfg 943fa6f62162bff8122e77b800f0a8a5, hashref.txt 298f4eab0c1a654ded36b64cfa7f08c1, pad.txt 7bc72ace, rd45pc.py 5b20ddfd
+  (= rd/rd45pc_f.py), rdbbox.py 7dcebb9b (= gl44's), README.txt 2a11d1ea, MANIFEST.md5 42265258 (the 15 + SLES_503.83 e3f4c0df306b
+  8567beddb9e899e83cd6 and mgs2disc.pak 189ca53f0db7ebbe170007beb06a8c09).  Every listed file checks against MANIFEST; the 12
+  package files check against pk_f45 (the emulator runs' package); cfg = cfg/mgs2_gl45.cfg, hashref = cfg/hashref_gl45.txt.
+- Copied to attic/gl45: README.txt, score45_final.txt, deviations_draft.md, harness_draft.md (each read back: byte-equal).
+- tools/mirror45.py (main/tools; dry run first: the 8 project files it overwrites were gl44's, = t44, nobody else's edits):
+  261 files, 102 copied, 159 the same; manifest attic/gl45/mirror45_manifest.txt; read back 10 s later: 261 of 261 md5 equal.
+  Left out as mirror44: gen41/, generated headers (ge/lw_lanes.h), binaries.
+- Scratch deleted (literal paths, after a look): x25/x1/split.25000 (and the empty x25/x1), x25/g25100/split.25000,
+  ms/x_g25100 (the g25100 run's game folder), ms/x_pd1 (pd1's).  ms/x1, ms/x9, ms/x38 were already gone.  Kept (not named for
+  deletion): ms/x44, ms/xn (25 MB each), the x25 logs and cfgs.  Disk 2.3 GB free.
+- Nothing running.  gl45 is ready for the lead; NOT copied to the PC, nothing sent.

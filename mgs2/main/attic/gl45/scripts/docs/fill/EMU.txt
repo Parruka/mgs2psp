@@ -1,0 +1,3 @@
+gl45's final build on the emulator: 62 of 62 hashes = hashref_gl45; the content of the 61 digest frames (t67
+    base, t73 ALL) = the twin's; XP check in every plan: 120,645 compared, DIFFERING 0; the "g45 turn" counters name each turn's
+    cuts as the schedule has them (turnchk45 PASS); heap gate 122 KB at vb 536 (gl44 122), textures refused 0.

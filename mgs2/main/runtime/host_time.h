@@ -176,7 +176,25 @@ extern uint32_t g_opt;
                                            scratchpad image), and with G0R + H3R rain.c's in-place entries skip their vertex and fill loops
                                            (their polls' time added).  Seeds and time exact; RAM differs in hidden vertex buffers and
                                            leftovers.  Off by default.  NOTE: gl43 and older cycle words have this bit set */
-#define OPT2_DEFAULT (~(OPT2_C2 | OPT2_C4 | OPT2_C4X | OPT2_G0 | OPT2_G0H | OPT2_H3 | OPT2_NBS | OPT2_G0C | OPT2_H3R | OPT2_G0R | OPT2_B43 | OPT2_V44))   /* gl44: and V44; gl43: and B43; g_opt2 at the start: every switch on but C2, C4, C4X, G0, G0H, H3, NBS, G0C, H3R and G0R (sbg0: G0, H3, NBS, G0C, H3R and G0R until proven; sb15: C4 and C4X until Ffm's OK; sb12 for gl15:
+/* gl45 (attic/gl45; pipeline_anatomy_2026-11-27.md section 5): the pipeline cuts, each its own bit, all OFF by default.  NOTE: gl44 and
+   older cycle words (ff9ff9ff, ffbff9ff, fffff9ff, ...) have bits 23-31 set: in gl45 such a word would mean every cut ON */
+#define OPT2_F45 8388608u             /* cut 1 F (boot/f45_spr.h): a 32-bit store to the scratchpad DMA channels' registers (0x1000d000-
+                                           0x1000e03f) written directly, and a start on channel 8 / 9 in normal or interleave mode copied at
+                                           once; the registers, D_STAT, the scratchpad, RAM, the pending interrupt and the poll kick end as
+                                           the general path leaves them.  Runtime only: the game's state is the same either way */
+#define OPT2_P45A 16777216u           /* cut 2 P, part a (boot/np6_stub.h): in a turn whose people are native (arm 3) the old people builder
+                                           0x12e8b8 returns at once on a reduced (unshown) pipeline call too; its packets were never sent.
+                                           RAM differs in those packets and the builder's leftovers (E5 proof, attic/gl45) */
+#define OPT2_P45B 33554432u           /* cut 2 P, part b (boot/nge_stub.h n6_csum2): the people's reuse check hashes the same stream
+                                           words with a cheaper sum pair (both hashes are kept at the cook).  Host memory only */
+#define OPT2_S45_SM 67108864u         /* cut 3 S (boot/dg_lite.h, boot/s45_stub.h): on a reduced (unshown) pipeline call StoreMatrixObjs
+                                           0x120860 returns at once.  E5 proof, attic/gl45 */
+#define OPT2_S45_SEA 134217728u       /* cut 3 S: on a reduced call the sea's builder 0x13bf78 returns at once.  E5 proof, attic/gl45 */
+/* bit 28 (268435456) was cut 3's third leaf, DG_WritePrimPacks 0x12d910: DROPPED (its caller copies the leaf's 10 quadwords from the
+   scratchpad into the packet chain whether or not the leaf wrote them: the twin stopped at vb 3,599 in a function outside the build;
+   attic/gl45).  Unused: gl45's words keep it clear. */
+#define OPT2_G45 (OPT2_F45 | OPT2_P45A | OPT2_P45B | OPT2_S45_SM | OPT2_S45_SEA | 268435456u)
+#define OPT2_DEFAULT (~(OPT2_C2 | OPT2_C4 | OPT2_C4X | OPT2_G0 | OPT2_G0H | OPT2_H3 | OPT2_NBS | OPT2_G0C | OPT2_H3R | OPT2_G0R | OPT2_B43 | OPT2_V44 | OPT2_G45))   /* gl45: and gl45's bits 23-28; gl44: and V44; gl43: and B43; g_opt2 at the start: every switch on but C2, C4, C4X, G0, G0H, H3, NBS, G0C, H3R and G0R (sbg0: G0, H3, NBS, G0C, H3R and G0R until proven; sb15: C4 and C4X until Ffm's OK; sb12 for gl15:
                                            C1 on by default, my call after gl14's run, which Ffm left to me on 2026-11-02 17:12; sb11 / gl14:
                                            ~OPT2_C1) */
 extern uint32_t g_opt2;

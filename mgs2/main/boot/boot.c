@@ -157,6 +157,23 @@ static void v44_turn(long vb, int i)
                    "short tails %ld, placed first %ld\n", vb0, vb - 1, on0 ? "on" : "off", d[0], d[1], d[2], d[3], d[4], d[5]); }
   memcpy(n0, g_v44_n, sizeof n0); vb0 = vb; last = i; on0 = (g_opt2 & OPT2_V44) != 0;
 }
+/* gl45 (attic/gl45): the cuts' counters (boot/f45_spr.h, boot/np6_stub.h, boot/nge_stub.h, boot/s45_stub.h) and the per-turn line */
+extern long g_f45_n[3], g_p45_n[2], g_s45_n[2];
+static void g45_turn(long vb, int i)
+{
+  static int last = -1; static long vb0, n0[7]; static uint32_t w0;
+  if (i == last) return;
+  if (last >= 0) {
+    const long c[7] = { g_f45_n[0], g_f45_n[1], g_f45_n[2], g_p45_n[0], g_p45_n[1], g_s45_n[0], g_s45_n[1] };
+    if ((w0 & OPT2_G45) || memcmp(c, n0, sizeof c))
+      fprintf(stderr, "g45 turn vb %ld-%ld: F %s, PA %s, PB %s, S sm %s sea %s; F stores %ld, transfers %ld, given to the general path %ld; "
+              "P builder calls returned on reduced calls %ld, run there %ld; S returns: StoreMatrixObjs %ld, sea %ld\n", vb0, vb - 1,
+              w0 & OPT2_F45 ? "on" : "off", w0 & OPT2_P45A ? "on" : "off", w0 & OPT2_P45B ? "on" : "off", w0 & OPT2_S45_SM ? "on" : "off",
+              w0 & OPT2_S45_SEA ? "on" : "off", c[0] - n0[0], c[1] - n0[1], c[2] - n0[2], c[3] - n0[3], c[4] - n0[4],
+              c[5] - n0[5], c[6] - n0[6]); }
+  n0[0] = g_f45_n[0]; n0[1] = g_f45_n[1]; n0[2] = g_f45_n[2]; n0[3] = g_p45_n[0]; n0[4] = g_p45_n[1]; n0[5] = g_s45_n[0]; n0[6] = g_s45_n[1];
+  vb0 = vb; last = i; w0 = g_opt2;
+}
 static const struct { uint32_t act; uint32_t bit; const char *name; } half_tab[] = {
   { 0x25e2e0, 4, "wave.c" },        { 0x260238, 2, "fade_lgt.c" },    { 0x267b58, 1, "ropemain.c" },   { 0x268b70, 1, "ropemain2.c" },  /* d01t */
   { 0x290808, 8, "afterimage.c" },  { 0x292380, 2, "bonbori_yw.c" },  { 0x292b00, 2, "bonbori_red.c" }, { 0x2a7e68, 2, "c_light.c" },
@@ -200,7 +217,7 @@ static void opt_window(long vb)
       for (int i = 0; i < OPT_NCFG && *p; i++) { cfgh[i] = (uint32_t)strtoul(p, &p, 16); if (*p != ',') break; p++; } }
     if (g_half || getenv("MGS2_HALF_CYCLE")) fprintf(stderr, "half: MGS2_HALF %x, turns %s (1 ropes, 2 lamps, 4 sea: every other step; 8 trail: off)\n",
                                                       (unsigned)g_half, getenv("MGS2_HALF_CYCLE") ? getenv("MGS2_HALF_CYCLE") : "none"); }
-  if (from >= 0 && vb > from) { int i = (int)(((vb - from - 1) / n) % ncfg); g_opt = cfg[i]; g_opt2 = cfg2[i]; g_half = cfgh[i]; b43_turn(vb, i); v44_turn(vb, i); }   /* gl43: b43_turn; gl44: v44_turn */
+  if (from >= 0 && vb > from) { int i = (int)(((vb - from - 1) / n) % ncfg); g_opt = cfg[i]; g_opt2 = cfg2[i]; g_half = cfgh[i]; b43_turn(vb, i); v44_turn(vb, i); g45_turn(vb, i); }   /* gl43: b43_turn; gl44: v44_turn */
   K_POLL_KICK();                                 /* (OPT_POLL_DUE may have changed) */
 }
 static void k_vblank_hook(int start)
@@ -976,9 +993,10 @@ int dg_exp_call(uint32_t a)
 }
 #endif
 void rt_missing(uint32_t a) { fprintf(stderr, "missing function %06x (left out of the reduced build) at vb %ld\n", a, k_vblanks); exit(7); }
+#include "f45_spr.h"                            /* gl45 cut 1, F: the scratchpad DMA fast path (rt_st32 below) */
 void rt_st8(uint32_t a, uint32_t v) { uint8_t x = v; rt_store(a, &x, 1); }
 void rt_st16(uint32_t a, uint32_t v) { uint16_t x = v; rt_store(a, &x, 2); }
-void rt_st32(uint32_t a, uint32_t v) { rt_store(a, &v, 4); }
+void rt_st32(uint32_t a, uint32_t v) { if ((g_opt2 & OPT2_F45) && f45_st32(a, v)) return; rt_store(a, &v, 4); }   /* gl45: F */
 void rt_st64(uint32_t a, uint64_t v) { rt_store(a, &v, 8); }
 void rt_hww32(uint32_t a, uint32_t v) { HWW32(a, v); if (g_io_arm) { g_io_pend = g_io_arm; g_io_arm = 0; } if (g_io_pend) io_flush(); }   /* the write takes effect at once */
 void rt_syscall(uint32_t pc) { SYSCALL(pc); }
@@ -1150,6 +1168,7 @@ uint64_t g_zt_t1;                               /* dev (dg_exp_call): the time a
 int g_dg_lite; static long dg_shown_vb = -1000000;
 uint32_t g_dg_calls[2];                         /* calls, full / reduced (the PSP harness counts them per step and clears them) */
 #include "nat_stub.h"                           /* native step 1: the 0x1214a0 stub and its records (MGS2_NAT, MGS2_NAT_CYCLE) */
+#include "s45_stub.h"                           /* gl45 cut 3, S: the reduced calls' leaf skips (dg_lite.h GEN_S45) */
 int rt_dg_call(uint32_t a)
 {
   uint64_t t0; int ok;

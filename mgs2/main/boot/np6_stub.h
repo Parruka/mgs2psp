@@ -173,10 +173,28 @@ int rt_nat_p06(void)
 }
 void P12e8b8_orig(void);
 void P12e8b8(void) __attribute__((section(".text.nat_P12e8b8")));
+/* gl45 cut 2, P part a (MGS2_OPT2 bit 24, OPT2_P45A; attic/gl45): on a reduced (unshown) pipeline call the builder's packets are never
+   sent, and in a turn whose people are native its call is stubbed on every full call too.  With the bit on, a reduced call's builder
+   returns at once when this pipeline call's arm is 3 by the rule rt_nat_p06 uses for a full call (the turn's digit, the arrays there, the
+   people's start reached).  Nothing is recorded and nothing of the game's is written; the game's own memo (the template words, SPR
+   0xd2c) stays as the set-up left it, as on a stubbed full call.  g_p45_n: calls returned here; reduced calls the builder ran with the
+   bit on (the arm not 3). */
+long g_p45_n[2];
+static int np6_lite_skip(void)
+{
+  static uint32_t seq = ~0u; static int skip;
+  if (seq != g_dg_seq) { seq = g_dg_seq;
+    skip = rt_np6_arm_at(k_vblanks) == 3 && !((!g_np6_ok && (nge_np6_bytes() || !g_np6[0].g || !g_np6[1].g)) || k_vblanks + 1 < nge_p6_vb()); }
+  g_p45_n[!skip]++;
+  return skip;
+}
 void P12e8b8(void)
 {
   if (__builtin_expect(!np6_set, 0)) np6_setup();
-  if (g_np6_cfg && g_zt && !g_dg_lite && rt_nat_p06()) return;
+  if (g_np6_cfg && g_zt) {
+    if (!g_dg_lite) { if (rt_nat_p06()) return; }
+    else if ((g_opt2 & OPT2_P45A) && np6_lite_skip()) return;   /* gl45: P part a */
+  }
   P12e8b8_orig();
   if (np6_resync) { np6_resync = 0; np6_game_memo(np6_memo, &np6_half); }
 }
