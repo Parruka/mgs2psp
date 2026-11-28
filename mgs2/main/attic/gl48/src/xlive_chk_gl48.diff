@@ -1,0 +1,30 @@
+--- /home/claude/t47/boot/xlive_chk.c	2026-11-24 01:41:27.947813232 +0000
++++ /home/claude/t48/boot/xlive_chk.c	2026-11-28 21:55:03.841058308 +0000
+@@ -1603,9 +1603,17 @@
+   if (from == -2) setup();
+   if (from < 0 || done) return;
+   if (on) fprintf(stderr, "xlive: vb %ld %016llx\n", vb - 1, (unsigned long long)ph);
+-  if (gb_now) { gb_frame_end(vb - 1); gb_now = 0; }
++  /* gl48, MGS2_GL_STEPHOOK=<vb> (off without it; psp/xl_psp.c xl_psp_vblank's rule): from the hook of that vblank, a hook after a vblank
++     without a game step (no draw-pipeline call: the wait word 0x18db74 >= 2) keeps the frame open: no end, no begin, skip_now as it was */
++  static long hold_from = -2, hold_n, hold_first = -1;
++  if (hold_from == -2) { hold_from = getenv("MGS2_GL_STEPHOOK") ? atol(getenv("MGS2_GL_STEPHOOK")) : -1;
++    if (hold_from >= 0) fprintf(stderr, "xlive: gl48 MGS2_GL_STEPHOOK from vb %ld\n", hold_from); }
++  const int hold = hold_from >= 0 && vb >= hold_from && g_dg_calls[0] == sk_c0 && g_dg_calls[1] == sk_c1;
++  if (hold) { hold_n++; if (hold_first < 0) { hold_first = vb; fprintf(stderr, "xlive: gl48 the first hook that keeps the frame open is vb %ld\n", vb); }
++  }
++  if (gb_now && !hold) { gb_frame_end(vb - 1); gb_now = 0; }
+   { int k = (g_dg_calls[0] != sk_c0) | (g_dg_calls[1] != sk_c1) << 1; sk_c0 = g_dg_calls[0]; sk_c1 = g_dg_calls[1];   /* the vblank that ended */
+-    skip_now = skip_on && k == 2;
++    if (!hold) skip_now = skip_on && k == 2;
+     if (gb_on && (k & 1) && ((on && vb < to) || (!on && vb == from)) && (!gx_on || gx_seen)) { gb_now = 1; glf.h.clipfast = (g_opt & OPT_CLIP_FAST) != 0; glf.stepc = (g_opt & OPT_XL_STEPC) != 0; glf.stepc7 = (g_opt2 & OPT2_C7) != 0; glf.h.c1 = (g_opt2 & OPT2_C1) != 0; glf.h.c2 = (g_opt2 & OPT2_C2) != 0; glf.h.c3v = (g_opt2 & OPT2_C3V) != 0; glf.h.c3z = (g_opt2 & OPT2_C3Z) != 0; glf.h.c3w = (g_opt2 & OPT2_C3W) != 0; glf.h.c4 = (g_opt2 & OPT2_C4) != 0; glf.h.c4x = (g_opt2 & OPT2_C4X) != 0; glf.ram = M.mem;
+ #ifdef NAT_HOOK
+       { extern int rt_nat_cull_at(long); glf.h.cull = rt_nat_cull_at(vb); }   /* cull study */
+@@ -1636,6 +1644,7 @@
+   }
+   cur_vb = vb; c2m_vb = vb; c3m_vb = vb; c3m_ram = M.mem;
+   if (c3m_on) c3m_vblank();   /* sb13 (MGS2_C3_WATCH) */
++  if (on && vb >= to && hold_from >= 0) fprintf(stderr, "xlive: gl48 %ld hooks kept the frame open (the first at vb %ld)\n", hold_n, hold_first);
+   if (on && vb >= to) { on = 0; done = 1; if (cg_on) CALLGRIND_STOP_INSTRUMENTATION; xdg_close(); if (dig) fclose(dig); dig = 0; totals();
+     ec_report(vb - 1);
+     if (vc_on) { const XlStats *S = xl_stats();   /* the UNPACK kinds of the window */
