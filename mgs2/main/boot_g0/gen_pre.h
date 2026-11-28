@@ -229,7 +229,7 @@ extern int g_dgx_lite; int rt_dg_lite(uint32_t a);
 #if defined(GEN_LITE) && !defined(DG_LITE) && !defined(GEN_COVER)   /* the reduced draw pipeline on steps that are not shown (dg_lite.h, boot.c rt_dg_call) */
 #include "dg_lite.h"
 extern int g_dg_lite;
-#define FN_ENTER(a) do { if (GEN_LITE_FN(a) && g_dg_lite) return; } while (0)
+#define FN_ENTER(a) do { if (GEN_LITE_FN(a) && g_dg_lite) return; if (GEN_S45(a)) return; } while (0)   /* gl45: GEN_S45 (dg_lite.h) */
 #endif
 #include "guest.h"
 #ifdef GEN_DG_TRACE   /* dev (boot.c MGS2_READ_HASH): each load gives the tracer the bytes it uses (g_dgt_w: width, 0 = a word; g_dgt_o: offset

@@ -1,0 +1,28 @@
+  - All 62 hashes equal to hashref.txt (gl45's own, 298f4eab): rd45pc.py says 'HASHES ... EQUAL'.
+  - 61 frame digests and 61 content lines (t67, K-N2BV, 50 frames; t73, K-N2BV + ALL, 11 frames), equal to the emulator's:
+    'DIGESTS ... EQUAL' and 'CONTENT ... EQUAL'. The content is the PC twin's in all 61 frames (t73: the three cuts' picture).
+  - 29 'g45 turn' lines (the lever turns to t71; t73's would come after the run's end), each naming exactly its turn's cuts as on.
+    F turns: deck t6 30,556 transfers, t15 13,234, t21 679, t31 and t43 4,000; rain t51 42,450, t63 40,878. P turns: builder
+    calls returned t8 31, t17 0, t27 and t37 50, t47 3; rain t55 2,200. S turns: StoreMatrixObjs returns t11 0, t25, t33 and
+    t45 50; rain t61 1,065 and sea 100. ALL turns in the rain (t53, t59, t65, t69, t71): transfers 33,486 to 34,268, builder
+    calls returned 2,200 to 2,978, StoreMatrixObjs returns 1,000 to 1,261, sea 100 each. Totals to t72: F stores 2,476,798,
+    transfers 359,581, given to the general path 3 (all in t4); P builder calls returned 14,759, run on a reduced call 0; S
+    StoreMatrixObjs 7,410, sea 700.
+  - 23 'v44 turn' lines (t50-t72): 'V44 on' in every rain turn but t57: line_sph stubbed 8,200, rain.c entries skipped 1,500
+    (t50: 2,706 and 495, the rain beginning); t57 'V44 off': by G0 8,200, in place and run 1,500. Short tails 0 and placed
+    first 0 everywhere. Totals to t72: stubbed 174,906, by G0 8,200, skipped 31,995, in place and run 1,500.
+  - 23 'b43 turn' lines: 'B on' in every rain turn, every call shadowed. Rain wait: floor spawn 2,784, floor update 31,876,
+    fall update 21,674, fall dead 95,552; walk: fall update 688, fall dead 33,292; 0 run as translated for a due interrupt or
+    a guard (on the PSP a few 'a poll due' are possible and harmless).
+  - 'bound totals (gl38)': rain owners' calls 5806 (sheets 4492), left out 4683, near sheet calls kept 1123.
+  - 'nge people totals': people calls 63532, meshes reused 63276, cooked 253, NO ROOM 3 (gl44: 0). The three are at vblanks
+    31,083 to 31,087 (t70, a base turn of the walk): the cooked meshes' region (384 KB) is full for those steps and three
+    people calls take today's path there. They come from THE TABLE (the people are native in every turn from t3 now; gl44's
+    table had 38,319 people calls), not from the cuts: the PC twin has the same 3 with the cuts never on. 3 is the expected
+    figure, not a fault; more than 3 would be worth a look. 'nge totals': calls 213099, calls native 154126, no room 0.
+  - 'gl40 XP totals': plans 120645; XP check: plans compared 720, DIFFERING 0 (MUST be 0).
+  - 'F1 totals (gl38)': runs planned 9748, with a problem 0.
+  - 'natcull: totals (v3)': effect calls tested 231911, left out 179170.
+  - The carve after the opening at vb 24007, as gl43 and gl44. The SCHEDULE CHECK must say 'none' (each turn's OPT2 word, its
+    V44 line and its g45 line: F, P and S on exactly in their turns); PROBLEM COUNTERS none.
+  - The black box: rdbbox.py says 'REACHED ITS END'.

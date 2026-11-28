@@ -1,0 +1,2 @@
+vblanks in both: 37799 (a only 0, b only 0)
+differ: 0 vblanks, of them 0 with a different read count

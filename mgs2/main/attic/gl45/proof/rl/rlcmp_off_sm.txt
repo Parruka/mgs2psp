@@ -1,0 +1,173 @@
+reads in both: 3445831 (a only 0, b only 0)
+differ: 361 (address differs in 0)
+    34  block 70000700  lanes y  reader S_w01a_P3a3f90+9e0
+        writer a S_w01a_P350100+148e / b S_w01a_P350100+148e
+        first: vb 37498 #45691  70000770: 000000000020ff84 / c2af54f40020ff84
+    18  block 70000700  lanes w  reader S_d00t_P323b58+488
+        writer a S_d00t_P2929b0+21a9 / b S_d00t_P2929b0+21a9
+        first: vb 8844 #18968  70000738: 47ae59ca48dc1273 / 3f80000048dc1273
+    18  block 70000700  lanes w  reader S_d00t_P323b58+595
+        writer a S_d00t_P2929b0+29ee / b S_d00t_P2929b0+29ee
+        first: vb 8844 #20766  70000738: 47ae59ca48de35a8 / 3f80000048de35a8
+    16  block 70000700  lanes y  reader S_w01a_P3a3f90+568
+        writer a S_w01a_P350100+148e / b S_w01a_P350100+148e
+        first: vb 37498 #45679  70000710: 3fecad71ffe3ffe8 / bf7a9880ffe3ffe8
+    14  block 70000700  lanes y  reader S_w01a_P3a3f90+683
+        writer a S_w01a_P350100+148e / b S_w01a_P350100+148e
+        first: vb 37500 #43354  70000730: 45904c2c0047ffed / c32746580047ffed
+    12  block 70000700  lanes w  reader S_d00t_P323b58+595
+        writer a S_d00t_P2929b0+231d / b S_d00t_P2929b0+231d
+        first: vb 8844 #18962  70000708: 3d87516a48dc799d / 0000000048dc799d
+    12  block 70000700  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+2447 / b S_d00t_P2929b0+2447
+        first: vb 8844 #18964  70000718: 3cf364b748dc799d / 0000000048dc799d
+    12  block 70000700  lanes w  reader S_d00t_P323b58+372
+        writer a S_d00t_P2929b0+2547 / b S_d00t_P2929b0+2547
+        first: vb 8844 #18966  70000728: bf8895dc48dc1273 / 0000000048dc1273
+    12  block 70000700  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+2b5f / b S_d00t_P2929b0+2b5f
+        first: vb 8844 #20760  70000708: 3d87516a48dc799d / 0000000048dc799d
+    12  block 70000700  lanes w  reader S_d00t_P323b58+372
+        writer a S_d00t_P2929b0+2c84 / b S_d00t_P2929b0+2c84
+        first: vb 8844 #20762  70000718: 3cf364b748de9cd2 / 0000000048de9cd2
+    12  block 70000700  lanes w  reader S_d00t_P323b58+488
+        writer a S_d00t_P2929b0+2d82 / b S_d00t_P2929b0+2d82
+        first: vb 8844 #20764  70000728: bf8895dc48dc1273 / 0000000048dc1273
+    10  block 70000700  lanes y  reader S_w01a_P3a3f90+344
+        writer a S_w01a_P350100+148e / b S_w01a_P350100+148e
+        first: vb 37498 #45683  70000730: 456a92d8ffc00058 / c34fd244ffc00058
+    10  block 70000700  lanes y  reader S_w01a_P3a3f90+451
+        writer a S_w01a_P350100+148e / b S_w01a_P350100+148e
+        first: vb 37500 #43350  70000710: 40043bccfffb0079 / bf681098fffb0079
+     6  block 70000700  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+13d1 / b S_d00t_P2929b0+13d1
+        first: vb 8844 #17131  70000738: 47ae59ca48dc1273 / 3f80000048dc1273
+     6  block 70000800  lanes w  reader S_d00t_P323b58+595
+        writer a S_d00t_P2929b0+231d / b S_d00t_P2929b0+231d
+        first: vb 8844 #18994  70000808: 0000000048db4c29 / 46fa020048db4c29
+     6  block 70000800  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+2447 / b S_d00t_P2929b0+2447
+        first: vb 8844 #18996  70000818: 0000000048db4c29 / 46fa020048db4c29
+     6  block 70000800  lanes w  reader S_d00t_P323b58+372
+        writer a S_d00t_P2929b0+2547 / b S_d00t_P2929b0+2547
+        first: vb 8844 #18998  70000828: 0000000048d860ab / c6f9fe0048d860ab
+     6  block 70000800  lanes w  reader S_d00t_P323b58+488
+        writer a S_d00t_P2929b0+21a9 / b S_d00t_P2929b0+21a9
+        first: vb 8844 #19000  70000838: 0000000048d860ab / c6f9fe0048d860ab
+     6  block 70000c00  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+2447 / b S_d00t_P2929b0+2447
+        first: vb 8844 #19132  70000c58: 3d64fe0e48ccf545 / 3f80000048ccf545
+     6  block 70000800  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+2b5f / b S_d00t_P2929b0+2b5f
+        first: vb 8844 #20792  70000808: 0000000048db4c29 / 46fa020048db4c29
+     6  block 70000800  lanes w  reader S_d00t_P323b58+372
+        writer a S_d00t_P2929b0+2c84 / b S_d00t_P2929b0+2c84
+        first: vb 8844 #20794  70000818: 0000000048dd6f5e / 46fa020048dd6f5e
+     6  block 70000800  lanes w  reader S_d00t_P323b58+488
+        writer a S_d00t_P2929b0+2d82 / b S_d00t_P2929b0+2d82
+        first: vb 8844 #20796  70000828: 0000000048d860ab / c6f9fe0048d860ab
+     6  block 70000800  lanes w  reader S_d00t_P323b58+595
+        writer a S_d00t_P2929b0+29ee / b S_d00t_P2929b0+29ee
+        first: vb 8844 #20798  70000838: 0000000048da83e0 / c6f9fe0048da83e0
+     6  block 70000c00  lanes w  reader S_d00t_P323b58+372
+        writer a S_d00t_P2929b0+2c84 / b S_d00t_P2929b0+2c84
+        first: vb 8844 #20930  70000c58: 3d64fe0e48cf187a / 3f80000048cf187a
+     6  block 70000700  lanes w  reader S_d00t_P323b58+488
+        writer a S_d00t_P2929b0+13d1 / b S_d00t_P2929b0+13d1
+        first: vb 8844 #33177  70000738: 47ae59ca49025827 / 3f80000049025827
+     6  block 70000700  lanes w  reader S_d00t_P323b58+372
+        writer a S_d00t_P2929b0+13d1 / b S_d00t_P2929b0+13d1
+        first: vb 8844 #49364  70000738: 47ae59ca48f7ba4b / 3f80000048f7ba4b
+     6  block 70000600  lanes y  reader S_w01a_P3a3f90+344
+        writer a S_w01a_P350100+148e / b S_w01a_P350100+148e
+        first: vb 37498 #45675  700006f0: c413a17000210076 / c41f1b1a00210076
+     6  block 70000600  lanes y  reader S_w01a_P3a3f90+683
+        writer a S_w01a_P350100+148e / b S_w01a_P350100+148e
+        first: vb 37500 #43346  700006f0: c47a1564ffdbfffa / c4134f69ffdbfffa
+     4  block 70000700  lanes w  reader S_d00t_P323b58+372
+        writer a S_d00t_P2929b0+1542 / b S_d00t_P2929b0+1542
+        first: vb 8844 #17125  70000708: 3d87516a48dc799d / 0000000048dc799d
+     4  block 70000700  lanes w  reader S_d00t_P323b58+488
+        writer a S_d00t_P2929b0+1673 / b S_d00t_P2929b0+1673
+        first: vb 8844 #17127  70000718: 3cf364b748dc799d / 0000000048dc799d
+     4  block 70000700  lanes w  reader S_d00t_P323b58+595
+        writer a S_d00t_P2929b0+1770 / b S_d00t_P2929b0+1770
+        first: vb 8844 #17129  70000728: bf8895dc48dc1273 / 0000000048dc1273
+     4  block 70000700  lanes w  reader S_d00t_P323b58+595
+        writer a S_d00t_P2929b0+1542 / b S_d00t_P2929b0+1542
+        first: vb 8844 #33171  70000708: 3d87516a49025026 / 0000000049025026
+     4  block 70000700  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+1673 / b S_d00t_P2929b0+1673
+        first: vb 8844 #33173  70000718: 3cf364b749025026 / 0000000049025026
+     4  block 70000700  lanes w  reader S_d00t_P323b58+372
+        writer a S_d00t_P2929b0+1770 / b S_d00t_P2929b0+1770
+        first: vb 8844 #33175  70000728: bf8895dc49025827 / 0000000049025827
+     4  block 70000700  lanes w  reader S_d00t_P323b58+488
+        writer a S_d00t_P2929b0+1542 / b S_d00t_P2929b0+1542
+        first: vb 8844 #49358  70000708: 3d87516a48f5e421 / 0000000048f5e421
+     4  block 70000700  lanes w  reader S_d00t_P323b58+595
+        writer a S_d00t_P2929b0+1673 / b S_d00t_P2929b0+1673
+        first: vb 8844 #49360  70000718: 3cf364b748f5e421 / 0000000048f5e421
+     4  block 70000700  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+1770 / b S_d00t_P2929b0+1770
+        first: vb 8844 #49362  70000728: bf8895dc48f7ba4b / 0000000048f7ba4b
+     4  block 70000600  lanes y  reader S_w01a_P3a3f90+451
+        writer a S_w01a_P350100+148e / b S_w01a_P350100+148e
+        first: vb 37506 #51697  700006f0: c3eabddcffd1ffec / c3fe2bf9ffd1ffec
+     4  block 70000600  lanes y  reader S_w01a_P3a3f90+568
+        writer a S_w01a_P350100+148e / b S_w01a_P350100+148e
+        first: vb 37544 #41206  700006f0: c47d9a6d0052ffcc / c4001c480052ffcc
+     2  block 70000800  lanes w  reader S_d00t_P323b58+372
+        writer a S_d00t_P2929b0+1542 / b S_d00t_P2929b0+1542
+        first: vb 8844 #17157  70000808: 0000000048db4c29 / 46fa020048db4c29
+     2  block 70000800  lanes w  reader S_d00t_P323b58+488
+        writer a S_d00t_P2929b0+1673 / b S_d00t_P2929b0+1673
+        first: vb 8844 #17159  70000818: 0000000048db4c29 / 46fa020048db4c29
+     2  block 70000800  lanes w  reader S_d00t_P323b58+595
+        writer a S_d00t_P2929b0+1770 / b S_d00t_P2929b0+1770
+        first: vb 8844 #17161  70000828: 0000000048d860ab / c6f9fe0048d860ab
+     2  block 70000800  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+13d1 / b S_d00t_P2929b0+13d1
+        first: vb 8844 #17163  70000838: 0000000048d860ab / c6f9fe0048d860ab
+     2  block 70000c00  lanes w  reader S_d00t_P323b58+488
+        writer a S_d00t_P2929b0+1673 / b S_d00t_P2929b0+1673
+        first: vb 8844 #17295  70000c58: 3d64fe0e48ccf545 / 3f80000048ccf545
+     2  block 70000800  lanes w  reader S_d00t_P323b58+595
+        writer a S_d00t_P2929b0+1542 / b S_d00t_P2929b0+1542
+        first: vb 8844 #33203  70000808: 00000000490387a8 / 46fa0200490387a8
+     2  block 70000800  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+1673 / b S_d00t_P2929b0+1673
+        first: vb 8844 #33205  70000818: 00000000490387a8 / 46fa0200490387a8
+     2  block 70000800  lanes w  reader S_d00t_P323b58+372
+        writer a S_d00t_P2929b0+1770 / b S_d00t_P2929b0+1770
+        first: vb 8844 #33207  70000828: 00000000490437d4 / c6f9fe00490437d4
+     2  block 70000800  lanes w  reader S_d00t_P323b58+488
+        writer a S_d00t_P2929b0+13d1 / b S_d00t_P2929b0+13d1
+        first: vb 8844 #33209  70000838: 00000000490437d4 / c6f9fe00490437d4
+     2  block 70000c00  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+1673 / b S_d00t_P2929b0+1673
+        first: vb 8844 #33341  70000c58: 3d64fe0e49080447 / 3f80000049080447
+     2  block 70000800  lanes w  reader S_d00t_P323b58+488
+        writer a S_d00t_P2929b0+1542 / b S_d00t_P2929b0+1542
+        first: vb 8844 #49390  70000808: 0000000048fc1300 / 46fa020048fc1300
+     2  block 70000800  lanes w  reader S_d00t_P323b58+595
+        writer a S_d00t_P2929b0+1673 / b S_d00t_P2929b0+1673
+        first: vb 8844 #49392  70000818: 0000000048fc1300 / 46fa020048fc1300
+     2  block 70000800  lanes w  reader S_d00t_P323b58+6a1
+        writer a S_d00t_P2929b0+1770 / b S_d00t_P2929b0+1770
+        first: vb 8844 #49394  70000828: 0000000048fb3c7f / c6f9fe0048fb3c7f
+     2  block 70000800  lanes w  reader S_d00t_P323b58+372
+        writer a S_d00t_P2929b0+13d1 / b S_d00t_P2929b0+13d1
+        first: vb 8844 #49396  70000838: 0000000048fb3c7f / c6f9fe0048fb3c7f
+     2  block 70000c00  lanes w  reader S_d00t_P323b58+595
+        writer a S_d00t_P2929b0+1673 / b S_d00t_P2929b0+1673
+        first: vb 8844 #49528  70000c58: 3d64fe0e48ef3c9e / 3f80000048ef3c9e
+     2  block 70000800  lanes w  reader S_d01t_P329668+56b
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6210  70000808: 0000000000000000 / 3f80000000000000
+     2  block 70000800  lanes w  reader S_d01t_P329668+65c
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24697 #6390  70000808: 0000000000000000 / 3f80000000000000
+     1  block 001b4700  lanes w  reader P125f18+740
+        writer a S_d00t_P291e88+71d / b S_d00t_P291e88+71d
+        first: vb 8844 #5561  001b4720: bf36d1b149ef26ee00000000bfc3d70a / 0000000049ef26ee00000000bfc3d70a

@@ -1,0 +1,131 @@
+reads in both: 3445831 (a only 0, b only 0)
+differ: 331 (address differs in 0)
+    16  block 70000600  lanes w  reader S_d01t_P329668+65c
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6148  70000618: bf7851ee00000000 / 0000000000000000
+    16  block 70000600  lanes w  reader S_d01t_P329668+377
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6150  70000628: c57434d400000000 / 6c0880e800000000
+    16  block 70000b00  lanes w  reader S_d01t_P329668+56b
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6306  70000b08: c76f469d00000000 / 0000000000000000
+    14  block 70000600  lanes w  reader S_d01t_P329668+56b
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6146  70000608: 3e3260a800000000 / 0000000000000000
+    14  block 70000600  lanes w  reader S_d01t_P329668+477
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6152  70000638: c76f469d00000000 / 6c0880f000000000
+    14  block 70000900  lanes w  reader S_d01t_P329668+65c
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6244  70000918: 6c10006800000000 / 5000000400000000
+    14  block 70000900  lanes w  reader S_d01t_P329668+377
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6246  70000928: be2da49e00000000 / 0000000000000000
+    14  block 70000b00  lanes w  reader S_d01t_P329668+65c
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6308  70000b18: 0000000000000000 / 3f80000000000000
+    12  block 70000900  lanes w  reader S_d01t_P329668+477
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6248  70000938: 3e3260a800000000 / 0000000000000000
+    12  block 70000900  lanes w  reader S_d01t_P329668+56b
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6250  70000948: bf7851ee00000000 / 0000000000000000
+    12  block 70000a00  lanes w  reader S_d01t_P329668+56b
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6274  70000a08: 0000000000000000 / 3f80000000000000
+    12  block 70000a00  lanes w  reader S_d01t_P329668+377
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6278  70000a28: 6c08007800000000 / 3f80000000000000
+    12  block 70000a00  lanes w  reader S_d01t_P329668+477
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6280  70000a38: 5000000400000000 / 0000000000000000
+    12  block 70000a00  lanes w  reader S_d01t_P329668+65c
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6284  70000a58: 0000000000000000 / 3f80000000000000
+    12  block 70000b00  lanes w  reader S_d01t_P329668+377
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6310  70000b28: 0000000000000000 / 3f80000000000000
+    10  block 70000b00  lanes w  reader S_d01t_P329668+477
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6312  70000b38: 0000000000000000 / 3f80000000000000
+     8  block 70000800  lanes w  reader S_w00a_P3b7c88+6c7
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63501  70000818: 6c04800000000000 / 0000000000000000
+     8  block 70000800  lanes w  reader S_w00a_P3b7c88+383
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63503  70000828: 6c04800400000000 / 6c0c000000000000
+     8  block 70000900  lanes w  reader S_w00a_P3b7c88+5ad
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63531  70000908: 6c04800400000000 / 5000000300000000
+     8  block 70000900  lanes w  reader S_w00a_P3b7c88+383
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63535  70000928: 6c04800c00000000 / 0000000000000000
+     6  block 70000800  lanes w  reader S_w00a_P3b7c88+491
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63505  70000838: 6c04800800000000 / bf80000000000000
+     6  block 70000800  lanes w  reader S_w00a_P3b7c88+5ad
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63507  70000848: 6c04800c00000000 / 3f80000000000000
+     6  block 70000900  lanes w  reader S_w00a_P3b7c88+6c7
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63533  70000918: 6c04800800000000 / 5000000400000000
+     6  block 70000900  lanes w  reader S_w00a_P3b7c88+491
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63537  70000938: 6c01801000000000 / 0000000000000000
+     6  block 70000a00  lanes w  reader S_w00a_P3b7c88+5ad
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63563  70000a08: 6c04800c00000000 / 3f80000000000000
+     6  block 70000a00  lanes w  reader S_w00a_P3b7c88+6c7
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63565  70000a18: 6c01801000000000 / 3f80000000000000
+     6  block 70000b00  lanes w  reader S_w00a_P3b7c88+491
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63601  70000b38: 6c04800400000000 / 3f80000000000000
+     5  block 001b4800  lanes z  reader S_w00a_P331160+3de8
+        writer a S_w00a_P331160+3dbb / b S_w00a_P331160+3dbb
+        first: vb 23262 #44325  001b4818: 00400000 / 00000000
+     4  block 70000a00  lanes w  reader S_w00a_P3b7c88+383
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63567  70000a28: 46fa020000000000 / 3f80000000000000
+     4  block 70000a00  lanes w  reader S_w00a_P3b7c88+491
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63569  70000a38: 0000000000000000 / 3f80000000000000
+     4  block 70000b00  lanes w  reader S_w00a_P3b7c88+383
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63599  70000b28: 6c04800000000000 / 3f80000000000000
+     4  block 70000b00  lanes w  reader S_w00a_P3b7c88+5ad
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63603  70000b48: 6c04800800000000 / 46fa020000000000
+     4  block 70000100  lanes w  reader S_d01t_P329668+65c
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #5996  70000158: c76f469d00000000 / 3f80000000000000
+     2  block 70000700  lanes w  reader S_w00a_P3b7c88+491
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63497  700007f8: 7000081000000000 / 7000240000000000
+     2  block 70000b00  lanes w  reader S_w00a_P3b7c88+6c7
+        writer a S_w00a_P3278f0+3be / b S_w00a_P3278f0+3be
+        first: vb 23256 #63605  70000b58: 6c04800c00000000 / 46fa020000000000
+     2  block 70000100  lanes w  reader S_d01t_P329668+56b
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #5994  70000148: c76f469d00000000 / 0000000000000000
+     2  block 70000500  lanes w  reader S_d01t_P329668+477
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6144  700005f8: be2da49e00000000 / 000412ff00000000
+     2  block 70000c00  lanes w  reader S_d01t_P329668+477
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6344  70000c38: 0000000000000000 / 3f80000000000000
+     2  block 70000c00  lanes w  reader S_d01t_P329668+65c
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24283 #6348  70000c58: 0000000000000000 / 1300000000000000
+     2  block 70000100  lanes w  reader S_d01t_P329668+377
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24697 #6176  70000158: 4790bfaf00000000 / 0000000000000000
+     2  block 70000500  lanes w  reader S_d01t_P329668+56b
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24697 #6324  700005f8: 3f47d11200000000 / 000412ff00000000
+     2  block 70000c00  lanes w  reader S_d01t_P329668+56b
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24697 #6524  70000c38: 0000000000000000 / 3f80000000000000
+     2  block 70000c00  lanes w  reader S_d01t_P329668+377
+        writer a S_d01t_P2aca20+3be / b S_d01t_P2aca20+3be
+        first: vb 24697 #6528  70000c58: 0000000000000000 / 6c04002000000000

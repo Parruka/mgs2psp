@@ -1,0 +1,127 @@
+== 1. EVERY WINDOW, ms a PSP step [C model]: main (game, plan, hash) | ME (with the digest) | P = max(main, 0.8 ME) [I] || main + ME: instr, I-miss, D-miss a step
+  d1     24,310 t3 K-N2 ship+people native (deck)     main  86.19 (game  36.44, plan 12.36, hash  0.63)  ME  53.75 (0.8:  43.00)  dig  0.00  P  86.19 main ||  17806624  88980 129895
+  d1.1   24,410 t4 K-N2 + ALL (deck)                  main  89.23 (game  40.30, plan 10.98, hash  0.00)  ME  47.48 (0.8:  37.98)  dig  0.00  P  89.23 main ||  17574065  85741 124371
+  d1.2   24,510 t5 K-N2 ship+people native (deck)     main  95.37 (game  42.06, plan 12.61, hash  0.09)  ME  55.65 (0.8:  44.52)  dig  0.00  P  95.37 main ||  19301606  95720 138751
+  d1.3   24,610 t6 K-N2 + F (deck)                    main  94.74 (game  42.20, plan 12.58, hash  0.10)  ME  55.10 (0.8:  44.08)  dig  0.00  P  94.74 main ||  19182521  92380 139128
+  d1.4   24,710 t7 K-N2 ship+people native (deck)     main 105.27 (game  45.02, plan 15.20, hash  0.32)  ME  62.13 (0.8:  49.70)  dig  0.00  P 105.27 main ||  21449195 101674 156270
+  d1.5   24,810 t8 K-N2 + P (deck)                    main  91.88 (game  40.05, plan 11.58, hash  0.02)  ME  50.76 (0.8:  40.60)  dig  0.00  P  91.88 main ||  18227742  90160 131283
+  d1.6   24,910 t9 K-N2 ship+people native (deck)     main  89.84 (game  38.80, plan 11.37, hash  0.04)  ME  50.01 (0.8:  40.01)  dig  0.00  P  89.84 main ||  17880607  87982 128882
+  d1.7   25,010 t10 K-N2 ship+people native (deck)    main  44.93 (game  16.79, plan  8.48, hash  0.00)  ME  14.58 (0.8:  11.66)  dig  0.00  P  44.93 main ||   8348131  21113  53553
+  d2     25,110 t11 K-N2 + S (deck)                   main  44.94 (game  14.64, plan 10.40, hash  0.00)  ME  17.85 (0.8:  14.28)  dig  0.00  P  44.94 main ||   8635890  22360  59783
+  d2.1   25,210 t12 K-N2 ship+people native (deck)    main  45.87 (game  15.05, plan 10.66, hash  0.00)  ME  18.10 (0.8:  14.48)  dig  0.00  P  45.87 main ||   8787545  22926  60978
+  d2.2   25,310 t13 K-N2 + ALL (deck)                 main  48.39 (game  16.34, plan 11.34, hash  0.00)  ME  18.10 (0.8:  14.48)  dig  0.00  P  48.39 main ||   9067864  23534  64873
+  d2.3   25,410 t14 K-N2 ship+people native (deck)    main  46.11 (game  15.33, plan 10.59, hash  0.00)  ME  17.21 (0.8:  13.76)  dig  0.00  P  46.11 main ||   8677055  22694  60728
+  d2.4   25,510 t15 K-N2 + F (deck)                   main  42.59 (game  14.28, plan  9.63, hash  0.00)  ME  16.68 (0.8:  13.34)  dig  0.00  P  42.59 main ||   8128498  21720  56360
+  d2.5   25,610 t16 K-N2 ship+people native (deck)    main  42.88 (game  14.27, plan  9.51, hash  0.00)  ME  16.30 (0.8:  13.04)  dig  0.00  P  42.88 main ||   8115493  22031  56022
+  d2.6   25,710 t17 K-N2 + P (deck)                   main  42.21 (game  14.29, plan  8.77, hash  0.00)  ME  15.04 (0.8:  12.03)  dig  0.00  P  42.21 main ||   7818578  22031  54236
+  d2.7   25,810 t18 K-N2 ship+people native (deck)    main  57.72 (game  15.23, plan 17.94, hash  0.00)  ME  30.46 (0.8:  24.37)  dig  0.00  P  57.72 main ||  12320345  25882  84583
+  d3     26,210 t22 K-N2 ship+people native (deck)    main  30.58 (game  10.05, plan  7.20, hash  0.05)  ME  39.10 (0.8:  31.28)  dig  0.00  P  31.28 ME   ||   8930754  39649  67132
+  d3.1   26,310 t23 K-N2 + ALL (deck)                 main  30.61 (game  10.18, plan  7.28, hash  0.04)  ME  39.08 (0.8:  31.26)  dig  0.00  P  31.26 ME   ||   8912017  39935  67265
+  d3.2   26,410 t24 K-N2 ship+people native (deck)    main  30.93 (game  10.39, plan  7.24, hash  0.05)  ME  38.54 (0.8:  30.83)  dig  0.00  P  30.93 main ||   8909508  39656  66714
+  d3.3   26,510 t25 K-N2 + S (deck)                   main  30.48 (game  10.10, plan  7.17, hash  0.05)  ME  38.68 (0.8:  30.94)  dig  0.00  P  30.94 ME   ||   8820932  40023  66927
+  d3.4   26,610 t26 K-N2 ship+people native (deck)    main  30.71 (game  10.21, plan  7.20, hash  0.05)  ME  38.69 (0.8:  30.95)  dig  0.00  P  30.95 ME   ||   8853240  40204  67078
+  d3.5   26,710 t27 K-N2 + P (deck)                   main  30.57 (game  10.29, plan  7.12, hash  0.04)  ME  37.92 (0.8:  30.34)  dig  0.00  P  30.57 main ||   8739524  39618  66227
+  d3.6   26,810 t28 K-N2 ship+people native (deck)    main  30.50 (game  10.05, plan  7.17, hash  0.05)  ME  38.72 (0.8:  30.98)  dig  0.00  P  30.98 ME   ||   8839262  39767  66985
+  d3.7   26,910 t29 K-N2 + ALL (deck)                 main  30.72 (game  10.26, plan  7.31, hash  0.04)  ME  39.17 (0.8:  31.34)  dig  0.00  P  31.34 ME   ||   8954155  40014  67205
+  d4     27,010 t30 K-N2 ship+people native (deck)    main  30.55 (game  10.12, plan  7.19, hash  0.05)  ME  39.28 (0.8:  31.42)  dig  0.00  P  31.42 ME   ||   8836702  39980  69201
+  d4.1   27,110 t31 K-N2 + F (deck)                   main  30.64 (game  10.13, plan  7.28, hash  0.05)  ME  39.76 (0.8:  31.81)  dig  0.00  P  31.81 ME   ||   8944733  40060  69321
+  d4.2   27,210 t32 K-N2 ship+people native (deck)    main  31.06 (game  10.21, plan  7.33, hash  0.05)  ME  39.67 (0.8:  31.73)  dig  0.00  P  31.73 ME   ||   8997315  40111  69515
+  d4.3   27,310 t33 K-N2 + S (deck)                   main  30.90 (game  10.14, plan  7.36, hash  0.05)  ME  39.62 (0.8:  31.69)  dig  0.00  P  31.69 ME   ||   8967620  39827  69524
+  d4.4   27,410 t34 K-N2 ship+people native (deck)    main  30.90 (game  10.19, plan  7.25, hash  0.05)  ME  39.29 (0.8:  31.43)  dig  0.00  P  31.43 ME   ||   8898192  40074  69370
+  d4.5   27,510 t35 K-N2 + ALL (deck)                 main  30.55 (game  10.16, plan  7.28, hash  0.04)  ME  39.71 (0.8:  31.77)  dig  0.00  P  31.77 ME   ||   8925329  39980  69222
+  d4.6   27,610 t36 K-N2 ship+people native (deck)    main  30.78 (game  10.22, plan  7.19, hash  0.05)  ME  39.27 (0.8:  31.41)  dig  0.00  P  31.41 ME   ||   8872234  40095  69309
+  d4.7   27,710 t37 K-N2 + P (deck)                   main  30.78 (game  10.26, plan  7.28, hash  0.04)  ME  39.73 (0.8:  31.78)  dig  0.00  P  31.78 ME   ||   8957687  40168  69382
+  r1     29,010 t50 K-N2BV (rain wait)                main  50.11 (game  24.24, plan  2.68, hash  0.36)  ME  15.05 (0.8:  12.04)  dig  0.00  P  50.11 main ||   9777611  29273  41572
+  r1.1   29,110 t51 K-N2BV + F (rain wait)            main  78.03 (game  33.39, plan  9.97, hash  1.21)  ME  53.40 (0.8:  42.72)  dig  0.00  P  78.03 main ||  16203047  99447 119400
+  r1.2   29,210 t52 K-N2BV (rain wait)                main  79.18 (game  33.47, plan  9.95, hash  1.21)  ME  53.41 (0.8:  42.73)  dig  0.00  P  79.18 main ||  16363917 100785 119729
+  r1.3   29,310 t53 K-N2BV + ALL (rain wait)          main  71.76 (game  32.02, plan  9.86, hash  0.90)  ME  52.76 (0.8:  42.21)  dig  0.00  P  71.76 main ||  15104449  99330 113836
+  r1.4   29,410 t54 K-N2BV (rain wait)                main  76.72 (game  33.17, plan  9.24, hash  0.95)  ME  48.12 (0.8:  38.50)  dig  0.00  P  76.72 main ||  15398235  96490 111664
+  r1.5   29,510 t55 K-N2BV + P (rain wait)            main  74.90 (game  33.19, plan  9.28, hash  0.71)  ME  47.95 (0.8:  38.36)  dig  0.00  P  74.90 main ||  15063847  96830 110099
+  r1.6   29,610 t56 K-N2BV (rain wait)                main  76.34 (game  33.01, plan  9.30, hash  0.95)  ME  48.50 (0.8:  38.80)  dig  0.00  P  76.34 main ||  15359885  97628 111486
+  r1.7   29,710 t57 K-N2B native + B, bound 4 (rain wait) main  77.40 (game  33.73, plan  9.26, hash  0.95)  ME  48.12 (0.8:  38.50)  dig  0.00  P  77.40 main ||  15492289  96749 112307
+  r2     29,810 t58 K-N2BV (rain wait)                main  75.65 (game  32.62, plan  9.22, hash  0.95)  ME  48.88 (0.8:  39.10)  dig  0.00  P  75.65 main ||  15239361  96107 113810
+  r2.1   29,910 t59 K-N2BV + ALL (rain wait)          main  69.28 (game  31.52, plan  9.19, hash  0.71)  ME  48.34 (0.8:  38.67)  dig  0.00  P  69.28 main ||  14178088  94169 108969
+  r2.2   30,010 t60 K-N2BV (rain wait)                main  76.37 (game  33.06, plan  9.24, hash  0.95)  ME  48.67 (0.8:  38.93)  dig  0.00  P  76.37 main ||  15287694  96987 114139
+  r2.3   30,110 t61 K-N2BV + S (rain wait)            main  72.86 (game  31.62, plan  9.29, hash  0.95)  ME  49.09 (0.8:  39.27)  dig  0.00  P  72.86 main ||  14810919  96932 111405
+  r2.4   30,210 t62 K-N2BV (rain wait)                main  76.61 (game  32.91, plan  9.30, hash  0.95)  ME  49.22 (0.8:  39.38)  dig  0.00  P  76.61 main ||  15401613  96861 115135
+  r2.5   30,310 t63 K-N2BV + F (rain wait)            main  75.49 (game  33.00, plan  9.32, hash  0.95)  ME  49.21 (0.8:  39.37)  dig  0.00  P  75.49 main ||  15203111  96031 115206
+  r2.6   30,410 t64 K-N2BV (rain wait)                main  76.36 (game  33.00, plan  9.17, hash  0.95)  ME  48.36 (0.8:  38.69)  dig  0.00  P  76.36 main ||  15275559  95916 113994
+  r2.7   30,510 t65 K-N2BV + ALL (rain wait)          main  71.57 (game  32.13, plan  9.30, hash  0.71)  ME  48.83 (0.8:  39.07)  dig  0.00  P  71.57 main ||  14502337  97432 110921
+  r3     30,610 t66 K-N2BV (rain wait)                main  82.49 (game  34.36, plan 10.41, hash  1.27)  ME  54.77 (0.8:  43.81)  dig  0.00  P  82.49 main ||  16846784 104682 125457
+  r3.1   30,810 t68 K-N2BV (walk)                     main  79.92 (game  33.74, plan  9.35, hash  1.22)  ME  49.25 (0.8:  39.40)  dig  0.00  P  79.92 main ||  15934349  96712 117958
+  r3.2   30,910 t69 K-N2BV + ALL (walk)               main  69.30 (game  32.16, plan  7.66, hash  0.73)  ME  40.49 (0.8:  32.39)  dig  0.00  P  69.30 main ||  13287413  87807 100764
+  r3.3   31,010 t70 K-N2BV (walk)                     main  83.36 (game  34.79, plan  8.81, hash  1.37)  ME  47.69 (0.8:  38.15)  dig  0.00  P  83.36 main ||  16262490  96710 118936
+  r3.4   31,110 t71 K-N2BV + ALL (walk)               main  70.76 (game  31.93, plan  8.12, hash  0.90)  ME  43.64 (0.8:  34.91)  dig  0.00  P  70.76 main ||  14066728  86111 104992
+  r3.5   31,210 t72 K-N2BV (walk)                     main  77.59 (game  33.09, plan  7.99, hash  1.31)  ME  45.44 (0.8:  36.36)  dig  0.00  P  77.59 main ||  15286772  89784 112114
+  gd     16,110 guard cfg main-drawing                main  25.22 (game  10.00, plan  2.72, hash  0.00)  ME  34.08 (0.8:  27.26)  dig  0.00  P  27.26      ||   7705183  37183  52372
+  gd.1   21,110 guard cfg main-drawing                main  42.48 (game  18.34, plan  2.89, hash  0.00)  ME  15.89 (0.8:  12.71)  dig  0.00  P  42.48      ||   8509938  20938  46194
+  gd.2   23,110 guard cfg main-drawing                main  24.29 (game  18.74, plan  0.00, hash  0.00)  ME   0.01 (0.8:   0.00)  dig  0.00  P  24.29      ||   4391642   1948   8280
+  gd.3   27,510 guard cfg main-drawing                main  25.53 (game  10.32, plan  2.72, hash  0.00)  ME  35.15 (0.8:  28.12)  dig  0.00  P  28.12      ||   7888735  36922  54416
+== 2. THE LEVERS: each lever turn minus the mean of its two base neighbours (ms a PSP step): main (game | runtime, plan and other | hash)  ME  P
+  -- deck, F (K-N2 + F minus K-N2): 3 pairs
+     t6  - (t5 + t7)/2: main  -5.58 (game  -1.34 | rt  -4.14 | hash  -0.10)  ME  -3.79  P  -5.58
+     t15 - (t14 + t16)/2: main  -1.91 (game  -0.52 | rt  -1.38 | hash  +0.00)  ME  -0.07  P  -1.91
+     t31 - (t30 + t32)/2: main  -0.16 (game  -0.03 | rt  -0.13 | hash  +0.00)  ME  +0.29  P  +0.23
+     MEAN of 3: main  -2.55 (range -5.58 .. -0.16; game  -0.63 | rt  -1.88 | hash  -0.03)  ME  -1.19 (range -3.79 .. +0.29)  P  -2.42
+  -- deck, P (K-N2 + P minus K-N2): 3 pairs
+     t8  - (t7 + t9)/2: main  -5.68 (game  -1.86 | rt  -3.66 | hash  -0.16)  ME  -5.31  P  -5.68
+     t17 - (t16 + t18)/2: main  -8.09 (game  -0.46 | rt  -7.63 | hash  +0.00)  ME  -8.34  P  -8.09
+     t27 - (t26 + t28)/2: main  -0.03 (game  +0.16 | rt  -0.18 | hash  -0.01)  ME  -0.78  P  -0.39
+     MEAN of 3: main  -4.60 (range -8.09 .. -0.03; game  -0.72 | rt  -3.82 | hash  -0.06)  ME  -4.81 (range -8.34 .. -0.78)  P  -4.72
+  -- deck, S (K-N2 + S minus K-N2): 3 pairs
+     t11 - (t10 + t12)/2: main  -0.46 (game  -1.28 | rt  +0.82 | hash  +0.00)  ME  +1.51  P  -0.46
+     t25 - (t24 + t26)/2: main  -0.34 (game  -0.20 | rt  -0.13 | hash  +0.00)  ME  +0.06  P  +0.00
+     t33 - (t32 + t34)/2: main  -0.08 (game  -0.06 | rt  -0.02 | hash  +0.00)  ME  +0.14  P  +0.11
+     MEAN of 3: main  -0.29 (range -0.46 .. -0.08; game  -0.51 | rt  +0.22 | hash  +0.00)  ME  +0.57 (range +0.06 .. +1.51)  P  -0.11
+  -- deck, ALL (K-N2 + ALL minus K-N2): 5 pairs
+     t4  - (t3 + t5)/2: main  -1.55 (game  +1.05 | rt  -2.24 | hash  -0.36)  ME  -7.22  P  -1.55
+     t13 - (t12 + t14)/2: main  +2.40 (game  +1.15 | rt  +1.25 | hash  +0.00)  ME  +0.45  P  +2.40
+     t23 - (t22 + t24)/2: main  -0.15 (game  -0.04 | rt  -0.10 | hash  -0.01)  ME  +0.26  P  +0.16
+     t29 - (t28 + t30)/2: main  +0.20 (game  +0.18 | rt  +0.04 | hash  -0.01)  ME  +0.17  P  +0.14
+     t35 - (t34 + t36)/2: main  -0.29 (game  -0.04 | rt  -0.23 | hash  -0.01)  ME  +0.44  P  +0.35
+     MEAN of 5: main  +0.12 (range -1.55 .. +2.40; game  +0.46 | rt  -0.26 | hash  -0.08)  ME  -1.18 (range -7.22 .. +0.45)  P  +0.30
+  -- rain wait, F: t51 - t52, ONE neighbour (t50 is no base turn: the rain begins in it), not in a mean: main  -1.15 (game  -0.08 | rt  -1.06 | hash  +0.00)  ME  -0.01  P  -1.15
+  -- rain wait, F (K-N2BV + F minus K-N2BV): 1 pairs
+     t63 - (t62 + t64)/2: main  -1.00 (game  +0.04 | rt  -1.04 | hash  +0.00)  ME  +0.42  P  -1.00
+     MEAN of 1: main  -1.00 (range -1.00 .. -1.00; game  +0.04 | rt  -1.04 | hash  +0.00)  ME  +0.42 (range +0.42 .. +0.42)  P  -1.00
+  -- rain wait, P (K-N2BV + P minus K-N2BV): 1 pairs
+     t55 - (t54 + t56)/2: main  -1.63 (game  +0.10 | rt  -1.50 | hash  -0.24)  ME  -0.36  P  -1.63
+     MEAN of 1: main  -1.63 (range -1.63 .. -1.63; game  +0.10 | rt  -1.50 | hash  -0.24)  ME  -0.36 (range -0.36 .. -0.36)  P  -1.63
+  -- rain wait, S (K-N2BV + S minus K-N2BV): 1 pairs
+     t61 - (t60 + t62)/2: main  -3.62 (game  -1.36 | rt  -2.26 | hash  +0.00)  ME  +0.15  P  -3.62
+     MEAN of 1: main  -3.62 (range -3.62 .. -3.62; game  -1.36 | rt  -2.26 | hash  +0.00)  ME  +0.15 (range +0.15 .. +0.15)  P  -3.62
+  -- rain wait, ALL (K-N2BV + ALL minus K-N2BV): 3 pairs
+     t53 - (t52 + t54)/2: main  -6.19 (game  -1.30 | rt  -4.71 | hash  -0.18)  ME  +2.00  P  -6.19
+     t59 - (t58 + t60)/2: main  -6.72 (game  -1.33 | rt  -5.16 | hash  -0.24)  ME  -0.43  P  -6.72
+     t65 - (t64 + t66)/2: main  -7.85 (game  -1.55 | rt  -5.91 | hash  -0.40)  ME  -2.73  P  -7.85
+     MEAN of 3: main  -6.92 (range -7.85 .. -6.19; game  -1.39 | rt  -5.26 | hash  -0.27)  ME  -0.39 (range -2.73 .. +2.00)  P  -6.92
+  -- walk, ALL (K-N2BV + ALL minus K-N2BV): 2 pairs
+     t69 - (t68 + t70)/2: main -12.34 (game  -2.11 | rt  -9.67 | hash  -0.56)  ME  -7.98  P -12.34
+     t71 - (t70 + t72)/2: main  -9.71 (game  -2.01 | rt  -7.26 | hash  -0.45)  ME  -2.93  P  -9.71
+     MEAN of 2: main -11.02 (range -12.34 .. -9.71; game  -2.06 | rt  -8.46 | hash  -0.50)  ME  -5.45 (range -7.98 .. -2.93)  P -11.02
+== 3. THE SPREAD: a base turn minus the base turn two turns before (no lever between the kinds: what a difference moves by)
+  deck      14 differences: main t5 +9.18 t7 +9.90 t9 -15.44 t12 +0.94 t14 +0.24 t16 -3.23 t18 +14.84 t24 +0.35 t26 -0.22 t28 -0.22 t30 +0.05 t32 +0.51 t34 -0.15 t36 -0.12 | mean of |main| 3.96, of |ME| 3.00
+  rain wait 8 differences: main t52 +29.07 t54 -2.46 t56 -0.38 t58 -0.69 t60 +0.71 t62 +0.24 t64 -0.25 t66 +6.13 | mean of |main| 4.99, of |ME| 6.55
+  walk      2 differences: main t70 +3.44 t72 -5.77 | mean of |main| 4.60, of |ME| 1.90
+== 4. gl45 MINUS gl44, the same turn and kind (no lever: the new code, the cfg (MGS2_NGE_HPROBE=0) and the new profile / order)
+  t57 K-N2B    gl45 main  77.40 ME  48.12 | gl44 main  77.08 ME  49.08 | main  +0.32 (game +0.15 | rt +0.17 | hash +0.00)  ME  -0.96
+  t58 K-N2BV   gl45 main  75.65 ME  48.88 | gl44 main  75.53 ME  48.98 | main  +0.12 (game +0.01 | rt +0.11 | hash +0.00)  ME  -0.10
+  t60 K-N2BV   gl45 main  76.37 ME  48.67 | gl44 main  76.07 ME  48.84 | main  +0.30 (game +0.06 | rt +0.24 | hash +0.00)  ME  -0.17
+  t62 K-N2BV   gl45 main  76.61 ME  49.22 | gl44 main  76.41 ME  49.40 | main  +0.20 (game -0.01 | rt +0.21 | hash +0.00)  ME  -0.18
+== 5. THE GUARD WINDOWS (gl38's guard cfg, B, V44 and gl45's cuts off), whole windows: gl45 | gl44 | gl36 (exp40 x36); I-misses <= gl36 + 2 %?
+  16,110 guard cfg main-drawing      gl45  59.30 gl44  59.41 gl36  59.24 | gl45 - gl36 +0.06 | I a step  37185 /  38420 (gl45/gl36  -3.2 %: PASS) | D  52372 /  50778
+  21,110 guard cfg main-drawing      gl45  58.37 gl44  58.00 gl36  58.81 | gl45 - gl36 -0.43 | I a step  20940 /  23712 (gl45/gl36 -11.7 %: PASS) | D  46194 /  44601
+  23,110 guard cfg main-drawing      gl45  24.30 gl44  24.36 gl36  24.27 | gl45 - gl36 +0.03 | I a step   1949 /   2159 (gl45/gl36  -9.7 %: PASS) | D   8280 /   8155
+  27,510 guard cfg main-drawing      gl45  60.68 gl44  60.63 gl36  60.61 | gl45 - gl36 +0.07 | I a step  36924 /  38342 (gl45/gl36  -3.7 %: PASS) | D  54416 /  52565
+== 6. EXPECTED GAIN on the PSP, ms a step: [C model] mean of the pairs, main CPU (the rain is main-CPU-bound) | x 0.87 [I] (the model's ms to the PSP's)
+   rain wait F   n 1: main  -1.00 (range -1.00 .. -1.00)  ME  +0.42 | PSP main [I]  -0.87
+   rain wait P   n 1: main  -1.63 (range -1.63 .. -1.63)  ME  -0.36 | PSP main [I]  -1.42
+   rain wait S   n 1: main  -3.62 (range -3.62 .. -3.62)  ME  +0.15 | PSP main [I]  -3.15
+   rain wait ALL n 3: main  -6.92 (range -7.85 .. -6.19)  ME  -0.39 | PSP main [I]  -6.02
+   rain wait F + P + S = -6.25 against ALL -6.92 (main)
+   walk      ALL n 2: main -11.02 (range -12.34 .. -9.71)  ME  -5.45 | PSP main [I]  -9.59
+   deck      F   n 3: main  -2.55 (range -5.58 .. -0.16)  ME  -1.19 | PSP main [I]  -2.22
+   deck      P   n 3: main  -4.60 (range -8.09 .. -0.03)  ME  -4.81 | PSP main [I]  -4.00
+   deck      S   n 3: main  -0.29 (range -0.46 .. -0.08)  ME  +0.57 | PSP main [I]  -0.25
+   deck      ALL n 5: main  +0.12 (range -1.55 .. +2.40)  ME  -1.18 | PSP main [I]  +0.11
+   deck      F + P + S = -7.44 against ALL +0.12 (main)

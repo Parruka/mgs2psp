@@ -1,0 +1,13 @@
+  [C model] the cuts, ms a PSP step, main (the figure that counts in the rain; the base K-N2BV is 76.4 main, 48.7 ME here):
+  - (a) ALL in the rain: rain wait 3 pairs -6.19, -6.72, -7.85, mean -6.92 (game -1.39, runtime and plan -5.26, hash -0.27; ME
+    -0.39); walk 2 pairs -12.34 and -9.71, mean -11.02 (ME -5.45; the walk's own spread between two base turns is +3.44 /
+    -5.77, so read the walk as 'more than the rain wait, by an unknown amount'). On the PSP expect about -6.0 in the rain wait
+    (0.87 x the model) [I], about 9 % of the step.
+  - (b) each alone in the rain wait (ONE pair each, so no range): F t63 -1.00 (t51 against t52 alone -1.15); P t55 -1.63; S
+    t61 -3.62 (game -1.36). Their sum -6.25 against ALL's -6.92.
+  - (c) the deck: on the steady deck (7 pairs modelled, t23-t35) every lever is within -0.34 .. +0.20: nothing to measure
+    there, as said above. In the first deck scenes (F t6 -5.58, t15 -1.91; P t8 -5.68, t17 -8.09; S t11 -0.46; ALL t4 -1.55,
+    t13 +2.40) two base turns differ by up to 15 ms between themselves (the scene moves): no readings.
+  - (d) gl45 - gl44 in the same turns with no lever: t57 +0.32, t58 +0.12, t60 +0.30, t62 +0.20 main (the switches' own cost
+    in a base turn, about +0.2; ME -0.1 to -1.0); so the PSP's K-N2B and K-N2BV turns should be close to gl44's [I]. The guard
+    windows' I-misses are 3-12 % under gl36's.

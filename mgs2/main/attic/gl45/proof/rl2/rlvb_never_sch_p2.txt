@@ -1,0 +1,40 @@
+vb 29303: loads 135419, differing 1: S_w00a_P331160 z x1
+vb 29351: loads 138236, differing 1: S_w00a_P331160 z x1
+vb 29399: loads 140538, differing 1: S_w00a_P331160 z x1
+vb 29401: loads 139355, differing 1: S_w00a_P331160 z x1
+vb 29402: loads 156407, differing 0
+vb 29403: loads 140574, differing 0
+vb 29949: loads 139693, differing 1: S_w00a_P331160 z x1
+vb 30149: loads 137948, differing 1: S_w00a_P331160 z x1
+vb 30199: loads 138198, differing 1: S_w00a_P331160 z x1
+vb 30549: loads 141916, differing 1: S_w00a_P331160 z x1
+vb 30949: loads 148832, differing 1: S_w00a_P331160 z x1
+vb 31149: loads 152400, differing 1: S_w00a_P331160 z x1
+vb 31305: loads 140904, differing 1: S_w00a_P331160 z x1
+vb 31306: loads 138250, differing 0
+vb 31307: loads 140388, differing 1: S_w00a_P331160 z x1
+vb 31308: loads 137522, differing 0
+vb 31309: loads 139198, differing 1: S_w00a_P331160 z x1
+vb 31310: loads 137161, differing 0
+vb 31311: loads 140277, differing 1: S_w00a_P331160 z x1
+vb 31312: loads 138299, differing 0
+vb 31313: loads 138198, differing 1: S_w00a_P331160 z x1
+vb 31314: loads 137024, differing 0
+vb 31315: loads 141665, differing 1: S_w00a_P331160 z x1
+vb 37548: loads 93652, differing 10: S_w01a_P3a3f90 y x10
+vb 37549: loads 88904, differing 0
+vb 37550: loads 88879, differing 0
+vb 37551: loads 88676, differing 0
+vb 37552: loads 101276, differing 10: S_w01a_P3a3f90 y x10
+vb 37553: loads 91593, differing 0
+vb 37554: loads 90086, differing 0
+vb 37555: loads 92470, differing 0
+vb 37556: loads 96754, differing 10: S_w01a_P3a3f90 y x10
+vb 37560: loads 98553, differing 10: S_w01a_P3a3f90 y x10
+vb 37561: loads 96497, differing 0
+vb 37562: loads 94620, differing 0
+vb 37563: loads 93901, differing 0
+vb 37564: loads 100337, differing 10: S_w01a_P3a3f90 y x10
+TOTAL: vblanks logged 37, differing loads 66, with another address 0
+      50  reader S_w01a_P3a3f90  lanes y  block 70000000
+      16  reader S_w00a_P331160  lanes z  block 001b4000

@@ -1,0 +1,4 @@
+rain wait t61 minus its K-N2BV neighbours -3.62 (game
+    -1.36, runtime and plan -2.26; one pair, no range); steady deck t25 -0.34, t33 -0.08; t11 -0.46. PSP about 0.87 x [I]: about
+    -3.1 in the rain. With F and P in the ALL turns: rain wait -6.92 (3 pairs, -7.85 .. -6.19), walk -11.02 (2 pairs, -12.34,
+    -9.71).

@@ -329,6 +329,26 @@ static uint32_t n6_csum(const uint8_t *ram, uint32_t desc, int ng, const uint32_
   }
   return h;
 }
+/* gl45 cut 2, P part b (MGS2_OPT2 bit 25, OPT2_P45B; attic/gl45): the same words in the same runs through a cheaper pair of sums, four
+   words a turn: s0 the words' sum, s1 the sum of s0 after each word (so a word's place counts).  Each entry keeps both hashes from its
+   cook (n6_cs2[entry], beside NgeMesh.csum), so the bit can change from turn to turn.  The counts are n6_csum's. */
+static uint32_t n6_cs2[NGE_NENT];
+static uint32_t n6_csum2(const uint8_t *ram, uint32_t desc, int ng, const uint32_t *cur, long *nbytes)
+{
+  uint32_t q[4] = { 0, 0, 0, 0 }, h = 0x2545f491u;
+  for (int i = 0; i < ng; i++) for (int k = 0; k < 4; k++) q[k] += nc_rd8(ram, desc + 32u * (uint32_t)i + 14u + (uint32_t)k);
+  for (int k = 0; k < 4; k++) {
+    if (!cur[k] || !q[k]) continue;
+    const uint32_t a = cur[k] & ~15u, nb = 16u * q[k];
+    if (!nc_in_ram(a, nb)) { h = n6_mix(h, 0xdead0000u + (uint32_t)k); continue; }
+    const n6w32 *w = (const n6w32 *)(const void *)(ram + (a & NGE_RAM_MASK)), *const we = w + nb / 4u;
+    uint32_t s0 = 0, s1 = 0;
+    for (; w != we; w += 4) { s0 += w[0]; s1 += s0; s0 += w[1]; s1 += s0; s0 += w[2]; s1 += s0; s0 += w[3]; s1 += s0; }
+    h = n6_mix(n6_mix(h, s0), s1);
+    if (nbytes) *nbytes += (long)nb;
+  }
+  return h;
+}
 static int n6_cook(NgeArena *a, const uint8_t *ram, uint32_t mesh, NgeMesh *m, uint8_t reg)
 {
   const int ng = (int16_t)nc_rd16(ram, mesh + 0xcc);
@@ -383,17 +403,18 @@ static int n6_cook(NgeArena *a, const uint8_t *ram, uint32_t mesh, NgeMesh *m, u
   return NGE_OK;
 }
 /* N6K_REUSE: the cook matches RAM now; else what changed first (N6K_W_*) */
-static int n6_same(const NgeMesh *m, const uint8_t *ram)
+static int n6_same(const NgeMesh *m, const uint8_t *ram, uint32_t cs2)   /* gl45: cs2, the entry's n6_csum2 from its cook */
 {
   const uint32_t mesh = m->mesh & ~1u; uint32_t c[6];
   if (nc_rd32(ram, mesh + 0xf4) != m->desc || (int16_t)nc_rd16(ram, mesh + 0xcc) != (int)m->ng) return N6K_W_DESC;
   for (int k = 0; k < 6; k++) c[k] = nc_rd32(ram, mesh + 0xdc + 4u * (uint32_t)k);
   if (c[0] != m->sa || c[1] != m->sb || c[2] != m->sc) return N6K_W_BASE;
   if (n6_mix(n6_mix(n6_mix(nge_desc_sum(ram, m->desc, m->ng), c[3]), c[4]), c[5]) != m->dsum) return N6K_W_SUM;
-  if (!n6_hp) return n6_csum(ram, m->desc, m->ng, c, &g_np6k[N6K_HASHED]) == m->csum ? N6K_REUSE : N6K_W_DATA;
-  const uint32_t t0 = n6_us(), h = n6_csum(ram, m->desc, m->ng, c, &g_np6k[N6K_HASHED]);   /* gl42: the probe (n6_hp) */
+  const int p45b = (g_opt2 & OPT2_P45B) != 0;   /* gl45: P part b */
+  if (!n6_hp) return (p45b ? n6_csum2(ram, m->desc, m->ng, c, &g_np6k[N6K_HASHED]) == cs2 : n6_csum(ram, m->desc, m->ng, c, &g_np6k[N6K_HASHED]) == m->csum) ? N6K_REUSE : N6K_W_DATA;
+  const uint32_t t0 = n6_us(), h = p45b ? n6_csum2(ram, m->desc, m->ng, c, &g_np6k[N6K_HASHED]) : n6_csum(ram, m->desc, m->ng, c, &g_np6k[N6K_HASHED]);   /* gl42: the probe (n6_hp) */
   g_np6k[N6K_HUS] += (long)(n6_us() - t0); g_np6k[N6K_HCHK]++;
-  return h == m->csum ? N6K_REUSE : N6K_W_DATA;
+  return h == (p45b ? cs2 : m->csum) ? N6K_REUSE : N6K_W_DATA;
 }
 /* the people mesh's entry with a live cook that matches RAM now (cooked on a miss), or -1 (nge_get's, with key mesh | 1) */
 static int nge6_get(uint32_t mesh)
@@ -402,7 +423,7 @@ static int nge6_get(uint32_t mesh)
   int k = nge_bkt[key >> 4 & (NGE_NBKT - 1)];
   while (k >= 0 && nge_e[k].mesh != key) k = nge_e[k].next;
   if (k >= 0 && nge_e[k].live) {
-    const int why = n6_same(&nge_e[k].m, g_mem);
+    const int why = n6_same(&nge_e[k].m, g_mem, n6_cs2[k]);
     g_np6k[why]++;
 #ifndef __psp__
     if (n6_dbg && why != N6K_REUSE) { const NgeMesh *o = &nge_e[k].m; const uint32_t mm = mesh & ~1u;
@@ -427,6 +448,8 @@ static int nge6_get(uint32_t mesh)
   NgeReg *r = &nge_rg[nge_e[k].reg];
   nge_arena_at(&a, r->mem + nge_e[k].off, size, nge_e[k].off, r->ge);
   if (n6_cook(&a, g_mem, mesh, &nge_e[k].m, (uint8_t)nge_e[k].reg) != NGE_OK) { nge_free(k); g_np6k[N6K_BAD]++; return -1; }
+  { uint32_t c2[4]; const uint32_t mm = mesh & ~1u; for (int i = 0; i < 4; i++) c2[i] = nc_rd32(g_mem, mm + 0xdc + 4u * (uint32_t)i);   /* gl45: P part b */
+    n6_cs2[k] = n6_csum2(g_mem, nge_e[k].m.desc, nge_e[k].m.ng, c2, 0); }
   nge_e[k].live = 1; nge_e[k].seen = 1; g_np6k[N6K_COOK]++; g_np6k[N6K_BYTES] += size; nge_cur.ck++;
   return k;
 }
