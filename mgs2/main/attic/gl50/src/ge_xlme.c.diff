@@ -1,0 +1,96 @@
+--- t49/ge/xlme.c	2026-11-24 01:40:20.313761701 +0000
++++ t50/ge/xlme.c	2026-11-30 13:59:35.391749674 +0000
+@@ -130,8 +130,13 @@
+ {
+   const NatP6 *g = x->np6_g[b]; const int n = x->np6_n[b]; int i = *cur;
+   if (i >= n || LW_K6(g[i]) > lim) return;
++  const int ns = x->ns_on && x->nat_clk;   /* gl50 (ge/natsplit.h NS_B6W): one np6 group in about NS_P_EVERY timed by stage */
+   do {
++    const int ps = ns && --g_ns.p6cd <= 0;
++    if (ps) { g_ns.clk = g_ns.pclk = x->nat_clk; g_ns.tbo = NS_B6W; g_ns.last = ME_CALLP(x->nat_clk)(); }
+     nge_walk6r(x->np6_r[b], i); const int rc = nat_p06_group(&g[i]); nge_walk6_end();
++    if (ps) { NS_MARK(NS_END); g_ns.p6n++; g_ns.p6cd = NS_P_EVERY - 3 + (int)((g_ns.p6n * 3) & 7); g_ns.clk = 0; g_ns.tbo = 0; }
++    if (ns) g_ns.p6seen++;
+     if (rc == NATP_CORE) x->np6_core++; else if (rc == NATP_FED) x->np6_fed++; else x->np6_bad++;
+     i++;
+   } while (i < n && LW_K6(g[i]) <= lim);
+@@ -186,12 +191,55 @@
+   s->ch_last = t; s->ch_c0 = x->calls;
+   if (i >= 0) s->ch_cur = i;
+ }
++/* gl50 lever R (XmPic.r50; ge/xlate.h xl_r50_item): at the first item of the stage program met at the walk's tag (when no run is open),
++   the run of items from there (STCYCL 1 1 + STROW tags among them, done as they are) is read ahead, at most R50_MAX entries; from its
++   end back, an item whose 2q is at or below a later item's of the same TOPS half is marked: its quadwords are all written again before
++   the run ends, and nothing in between reads them (the items' call reads VU address 9 only; the converter does not convert entry
++   0x202008).  The walk then passes a marked item's three tags with xl_r50_item and walks every other tag as before.  r50_k: bit 0 the
++   half, bit 1 marked; r50_q 0 for a STROW tag */
++#define R50_MAX 512
++static uint32_t r50_a[R50_MAX], r50_d[R50_MAX]; static uint8_t r50_q[R50_MAX], r50_k[R50_MAX]; static int r50_n, r50_i;
++static void r50_seen(XlvMem *m, uint32_t a, uint32_t chcr, uint32_t q)   /* (the twin's capture) a passed item's seen calls, in the walk's order */
++{
++  for (int j = 0; j < 3; j++, a += 16) {
++    const uint32_t *t = lw_q(m, a), d = t[1] & 0x7ffffff0u, n = j == 0 ? 1 : j == 1 ? q : 0;
++    ME_CALLP(m->seen)(m->ctx, 1, a, (const uint8_t *)t, 1, chcr);
++    for (uint32_t i = 0; i < n; i++) ME_CALLP(m->seen)(m->ctx, 1, d + 16 * i, (const uint8_t *)lw_q(m, d + 16 * i), 0, chcr);
++  }
++}
++static void r50_scan(XmPic *x, const XlvMem *m, uint32_t a)
++{
++  uint32_t T[2]; int n = 0, par = 0, ni = 0, ns = 0, mx[2] = { -1, -1 };
++  r50_n = r50_i = 0;
++  if (!xl_r50_form(T)) { x->r50_n[5]++; return; }
++  while (n < R50_MAX) {
++    const uint32_t *ta = lw_q(m, a);
++    if (ta[0] == 0x30000001u && ta[2] == 0x05000000u && ta[3] == 0x6c018000u && !(ta[1] & 0x80000000u)) {
++      const uint32_t *tb = lw_q(m, a + 16), *tc = lw_q(m, a + 32), q = tb[0] & 0xffff;
++      if ((tb[0] & 0xffff0000u) != 0x30000000u || q < 1 || q > 127 || tb[2] != 0x05000001u || tb[3] != (0x6d008001u | q << 17) ||
++          (tb[1] & 0x80000000u) || tc[0] != 0x10000000u || tc[2] != 0x10000000u || tc[3] != 0x14000012u || T[par] + 2 * q >= 1024) break;
++      r50_a[n] = a; r50_d[n] = tb[1] & 0x7ffffff0u; r50_q[n] = (uint8_t)q; r50_k[n] = (uint8_t)par; par ^= 1; n++; ni++; a += 48; continue;
++    }
++    if (ta[0] == 0x10000001u && ta[2] == 0x01000101u && ta[3] == 0x30000000u) { r50_a[n] = a; r50_q[n] = 0; r50_k[n] = 0; n++; ns++; a += 32; continue; }
++    break;
++  }
++  int nk = 0;
++  for (int i = n - 1; i >= 0; i--) {
++    if (!r50_q[i]) continue;
++    const int h = r50_k[i] & 1, w = 2 * (int)r50_q[i];
++    if (w <= mx[h]) { r50_k[i] |= 2; nk++; } else mx[h] = w;
++  }
++  x->r50_n[0]++; x->r50_n[1] += ni; x->r50_n[3] += ns;
++  if (!nk) x->r50_n[4]++;
++  r50_n = n;   /* (with no item marked too: its entries are passed one by one, so the run is not read again from each of them) */
++}
+ static void lw_walk(XmPic *x, uint32_t chcr, uint32_t madr, uint32_t qwc, uint32_t tadr, int lanes, uint32_t opt)   /* ge/xlive.c walk(), VIF1 */
+ {
+   XlvMem *m = x->m; uint32_t asp[2], nasp = 0, guard = 0;
+   int nb = x->nat_b >= 0 ? x->nat_b : x->np6_b, ncur = 0, pcur = 0, nplan = nb >= 0;   /* native step 1; step 2: the people's (pcur) */
+   const int non = (x->nat_n[0] | x->nat_n[1] | x->np6_n[0] | x->np6_n[1]) != 0 && (chcr & 0x40);
+   m->transfers++; x->lw_tr++; lw_mem = m->mem; lw_spr = m->spr; lw_size = m->mem_size; lw_view = m->view;
++  r50_n = r50_i = 0;   /* gl50 lever R: a run never spans walks */
+   if (((chcr >> 2) & 3) == 0) { lw_run(m, madr & ~0x80000000u, qwc, chcr); if (non) lw_nat_end(x, nb, 0, 0, nplan); return; }   /* normal mode: RAM only */
+   if (qwc) {
+     uint32_t id = (chcr >> 28) & 7;
+@@ -215,6 +263,15 @@
+           lw_stop = ncur < x->nat_n[b] ? x->nat_g[b][ncur].key & (lw_size - 1) & ~15u : 0xffffffffu;
+           if (pcur < x->np6_n[b] && LW_K6(x->np6_g[b][pcur]) < lw_stop) lw_stop = LW_K6(x->np6_g[b][pcur]);
+           if (sk) { tadr += 16 * sk; guard += sk; continue; } } } }
++    if (x->r50 && !non && (chcr & 0x40)) {   /* gl50 lever R (r50_scan) */
++      if (r50_i >= r50_n && t[0] == 0x30000001u && t[2] == 0x05000000u && t[3] == 0x6c018000u) r50_scan(x, m, tadr);
++      if (r50_i < r50_n && tadr == r50_a[r50_i]) {
++        const int k = r50_i++;
++        if (r50_k[k] & 2) {   /* the item's three tags as lw_seen / lw_run would count them; its data not read */
++          const uint32_t q = r50_q[k];
++          if (m->seen) r50_seen(m, tadr, chcr, q);
++          xl_r50_item(q, r50_d[k]); m->tags += 3; m->qw += 1u + q; x->r50_n[2]++;
++          tadr += 48; guard += 3; continue; } } }
+     if ((chcr & 0x40) && (t[2] & 0xffffff00u) == 0x01000100u) {   /* vif1_chain_fast's lane block */
+       uint32_t nx, cl = t[2] & 0xff; int nt = 0, ln = 0; LwLoc s; memset(&s, 0, sizeof s);
+       if (cl == 1) {
+@@ -530,6 +587,7 @@
+ void xm_switch(XmPic *p, uint32_t opt, uint32_t opt2)
+ {
+   int *s = p->sw, v;
++  p->r50 = (opt2 & OPT2_R50) != 0;   /* gl50 lever R (lw_walk) */
+   if (p->follow & XM_F_REST) {
+     if ((v = (opt & OPT_XL_VMUD) != 0) != s[XS_VMUD]) { xl_vm_mode(v); s[XS_VMUD] = v; }
+     if ((v = (opt & OPT_XL_V48) != 0) != s[XS_V48]) { xl_ud_v48(v); s[XS_V48] = v; } }

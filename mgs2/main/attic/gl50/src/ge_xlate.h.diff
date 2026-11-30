@@ -1,0 +1,18 @@
+--- t49/ge/xlate.h	2026-11-22 22:58:50.454362468 +0000
++++ t50/ge/xlate.h	2026-11-30 13:55:00.616181205 +0000
+@@ -209,6 +209,15 @@
+    xl_f1_n: [0] runs planned, [1] their groups, [2] groups that skipped, [3] runs not planned ([8] by the state or the buffers, [9] a group without an MSCAL; [10] groups of planned runs without the fast form: barriers; [11] the check mode: groups the plan skips ahead of a group that declined when it ran),
+    [4] planned runs with a problem (a group dropped, a buffer other than planned, an index out of the run: 0 expected), [5] check:
+    groups compared, [6] DIFFERING: the plan skips a group the notes put in S, [7] the plan keeps a group the notes do not */
++/* gl50 lever R (ge/xlme.c lw_walk, XmPic.r50; runtime/host_time.h OPT2_R50): the stage program's items (chain 10's radar lines: REF 1 qw
++   STMOD 0 UNPACK V4-32 1 to TOPS + 0; REF q qw STMOD 1 UNPACK V4-16 2q to TOPS + 1; CNT 0 FLUSHE MSCAL 0x12, entry 0x202008, which the
++   converter does not convert and whose rule reads VU address 9 only).  An item whose VU writes a later item of the same TOPS half
++   writes again (its 2q at or below a later one's) is not walked: xl_r50_item does every other thing its tags would do (the VIF counts,
++   the MODE, the VIF command state, the two registrations' xl_vm_wgen, the call itself, its drawn areas and the converter's count).
++   xl_r50_form: 1 when the translator is in the items' form (no data pending, CL = WL = 1, MODE below 2, entry 0x12 is 0x202008), with
++   T[0] the next item's TOPS and T[1] the one after it */
++int xl_r50_form(uint32_t *T);
++void xl_r50_item(uint32_t q, uint32_t dsrc);
+ int xl_f1_begin(const void *grp, int n);
+ void xl_f1_end(int ok);
+ extern int xl_f1_j, xl_f1_chk; extern long xl_f1_n[12];

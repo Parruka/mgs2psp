@@ -1,0 +1,44 @@
+--- t49/ge/gelive.c	2026-11-24 01:40:20.407814074 +0000
++++ t50/ge/gelive.c	2026-11-30 13:59:35.391116540 +0000
+@@ -510,7 +510,7 @@
+       r->slot = gb_slot(&f->o);
+       f->pend += need; f->held_cur = f->nheld++; f->held_n++; f->held7_n += c->rec->lane == 4;
+       f->n.conv++; f->n.lit_calls++;   /* (xc_hold_test: the call converts and has a strip) */
+-      if (g_ns.tbo) { g_ns.ph_i = f->held_cur; NS_MARK(NS_P_HOLD); }   /* gl38: the people split (the held call timed again at its flush) */
++      if (g_ns.tbo) { g_ns.ph_i = f->held_cur; g_ns.ph_bank = g_ns.tbo; NS_MARK(NS_P_HOLD); }   /* (gl50: and its bank) */   /* gl38: the people split (the held call timed again at its flush) */
+       GL_CEN(9, -1);
+       return;
+     }
+@@ -571,22 +571,28 @@
+   if (!f->nheld) return;
+   xc_held_begin();
+   uint32_t (*const ns_c)(void) = g_ns.tbo ? g_ns.clk : 0;   /* gl38: a flush inside a timed people group is not that group's time */
++  const int ns_tb = g_ns.tbo;   /* gl50: the timed group's bank (NS_PN, or NS_B6W for an np6 group) */
+   if (ns_c) { g_ns.clk = 0; g_ns.tbo = 0; }
+   for (int i = 0; i < f->nheld; i++) {
+     const XcHeld *r = &f->held[i];
+     const int ps = i == g_ns.ph_i && g_ns.pclk != 0;   /* gl38 (ge/natsplit.h): the picked people call's conversion timed by stage */
+-    if (ps) { g_ns.clk = g_ns.pclk; g_ns.tbo = NS_PN; g_ns.last = NS_CLK(); }
++    const int p6 = ps && g_ns.ph_bank == NS_B6W;   /* gl50: an np6 group's call: the scratch bank, added to its path's at the end */
++    if (ps) { g_ns.clk = g_ns.pclk; g_ns.tbo = p6 ? NS_B6S : NS_PN; g_ns.p6k = 0; g_ns.last = NS_CLK(); }
+     uint32_t left = gb_left(&f->o), cap = left < GL_XCAP ? left : GL_XCAP, size = 0;
+     uint8_t *blob = gb_room(&f->o, cap);
+     GerBatch b;
+-    if (!blob || xc_held_run(r, &f->h, &b, blob, cap, &size) != 1 || gb_fill_in(&f->o, r->slot, &b, size)) { f->held_bad++; if (ps) { g_ns.clk = 0; g_ns.tbo = 0; } continue; }
++    if (!blob || xc_held_run(r, &f->h, &b, blob, cap, &size) != 1 || gb_fill_in(&f->o, r->slot, &b, size)) { f->held_bad++;
++      if (ps) { g_ns.clk = 0; g_ns.tbo = 0; if (p6) { for (int k = 0; k < NS_PN; k++) g_ns.t[NS_B6S + k] = 0; g_ns.p6bad++; } } continue; }
+     NS_PMARK(NS_P_FILL);
+     uint32_t base = f->o.room;
+     for (int k = 0; k < r->np; k++) { GerBatch pb; xc_held_pass(r, k, &pb, f->o.d + base); if (gb_fill_at(&f->o, r->pslot[k], &pb, base)) f->held_bad++; }
+-    if (ps) { NS_MARK(NS_P_PFILL); g_ns.phn++; g_ns.clk = 0; g_ns.tbo = 0; }
++    if (ps) { NS_MARK(NS_P_PFILL); g_ns.clk = 0; g_ns.tbo = 0;
++      if (p6) { const int kd = (unsigned)g_ns.p6k < 3u ? g_ns.p6k : 0; uint64_t *d = g_ns.t + NS_B6F + kd * NS_PN;   /* gl50 */
++        for (int k = 0; k < NS_PN; k++) { d[k] += g_ns.t[NS_B6S + k]; g_ns.t[NS_B6S + k] = 0; } g_ns.p6f[kd]++; }
++      else g_ns.phn++; }
+   }
+   g_ns.ph_i = -1;
+-  if (ns_c) { g_ns.clk = ns_c; g_ns.tbo = NS_PN; g_ns.last = NS_CLK(); }
++  if (ns_c) { g_ns.clk = ns_c; g_ns.tbo = ns_tb; g_ns.last = NS_CLK(); }
+   xc_held_end();
+   f->nheld = 0; f->pend = 0;
+   if (f->held_cur >= 0) { f->held_cur = -1; f->held_gone = 1; }
