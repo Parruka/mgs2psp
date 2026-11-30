@@ -1,0 +1,30 @@
+gl50 part 4/4
+    
+    rdbbox summary (rdbbox_out.txt):
+    rdbbox: .\bbox.txt, 460800 bytes (3600 slots of 128)
+    rdbbox: 1799 records read (0 unreadable slots); the run's chain: seq 0 to 1798 (1799 records, 1820 s of records)
+    == the end
+    last record: seq 1798, t 1820.2 s, game vblank 32000, phase EX00 = the program exiting in order
+    CASE: the program EXITED IN ORDER (the last record is the exit's); the game's last phase before it: the run's end (summary, waiting for X)
+    the ME witness (gl46) at the last record: - = off or not armed; states seen in the run: -F
+    last phase tag: EX00 = the program exiting in order
+    last disc read: sector 144f07, 1 sectors: \MGS2\STAGE.DAT at byte 24858624, 2 KB
+    battery at the end: 4152 mV, 088 %, charging yes, external power no
+    the black box's own cost (ms, from its records): write time mean 1.04, max 19; wake lateness mean 0.00, max 5
+    
+    log.txt lines "memory at start (gl50)" / "picture (gl50)" / "second frame memory" (no line starts with "picture (gl50)"; the second-frame line is tagged gl23):
+    memory at start (gl50): the user partition's free memory: total 764 KB, largest block 512 KB; newlib's break 0b264000
+    memory at start (gl50): module sceKernelLibrary text 08800000 size 2944, data 64, bss 13376; 2 segments 16384 bytes from 08800000
+    memory at start (gl50): module MGS2T text 08804000 size 4581144, data 14348, bss 39819696; 3 segments 44415188 bytes from 08804000
+    memory at start (gl50): 2 modules in the user range (08800000-0a000000) with 43390 KB of segments
+    picture (gl23): the second frame memory made (2048 KB at 0b7ecb80)
+    
+    END / BATTERY lines:
+    log.txt line 7868: end: end of the run
+    log.txt last line: Press X to exit.
+    (rd50's "== END" and "== BATTERY" lines are in parts 1 and 3, verbatim)
+    
+    external power over the run (battery.txt, every change of external/charging): t 0 s vb -1 74%: external power 0, charging 0; t 35 s vb 431 74%: external power 0, charging 1; unchanged to the end (t 1818 s, vb 32000, 88%, 4152 mV, external power 0, charging 1). External power was 0 for the whole run.
+    
+    md5 check: 26 files fetched to LOGS\gl50 (no *_prev* on the stick: update deleted them; memcard0 empty), each read back from the stick and hashed: 26 OK, 0 mismatch.
+    Readers: rd50pc.py and rdbbox.py from Builds\MGS2T_gl50, both rc 0; outputs LOGS\gl50\rd50_out.txt (100811 B) and rdbbox_out.txt. Plugin left OFF, MGS2T_gl50 left on the stick.
