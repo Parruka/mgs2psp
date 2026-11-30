@@ -1,0 +1,135 @@
+gl50 part 3/4: rd50_out.txt (verbatim, the 6 per-turn tables left out as asked) cont.
+    
+           at the flush, N-copy (82 timed): header, bones and lights 11.62, vertices 0.90, strips, GE data and passes' records 11.73, into the frame 1.23, passes into the frame 2.47, cook's check, GE state and depth row 7.52, depth range from the cook 9.42, N-copy's vertices copied and redone 12.55, strips' runs 0.67; sum 58.1
+           cook counts over the group: converted with a cook 36008, N-ref 24506, N-copy 11502, nothing drawn 0, declined 0, blended vertices redone 163516, alpha redone 0, depth w from the cook 34323
+       --- R plain full (1 turns): at the walk, us a timed group (1084 timed): walk and pointers 7.49, register 12.59, A+D packet 11.31, call's rest 3.23, way back 1.17, drawn areas 2.60, walk's end 1.63, to the hold: test, GS state and texture 21.62, the call kept 9.02, passes' look-ups 19.16; sum 89.8
+           at the flush, N-ref (58 timed): header, bones and lights 14.22, vertices 0.92, strips, GE data and passes' records 11.75, into the frame 1.36, passes into the frame 2.63, cook's check, GE state and depth row 3.58, depth range from the cook 6.52, N-copy's vertices copied and redone 0.96, strips' runs 0.75; sum 42.7
+           at the flush, N-copy (42 timed): header, bones and lights 11.94, vertices 0.90, strips, GE data and passes' records 11.74, into the frame 1.26, passes into the frame 2.55, cook's check, GE state and depth row 7.41, depth range from the cook 8.44, N-copy's vertices copied and redone 13.37, strips' runs 0.68; sum 58.3
+           cook counts over the group: converted with a cook 17880, N-ref 12160, N-copy 5720, nothing drawn 0, declined 0, blended vertices redone 81390, alpha redone 0, depth w from the cook 17034
+       --- R plain half (2 turns): at the walk, us a timed group (1709 timed): walk and pointers 7.37, register 12.68, A+D packet 11.20, call's rest 3.21, way back 1.14, drawn areas 2.67, walk's end 1.62, to the hold: test, GS state and texture 21.27, the call kept 8.79, passes' look-ups 24.01; sum 94.0
+           at the flush, N-ref (124 timed): header, bones and lights 14.01, vertices 0.95, strips, GE data and passes' records 12.25, into the frame 1.33, passes into the frame 3.50, cook's check, GE state and depth row 3.73, depth range from the cook 7.07, N-copy's vertices copied and redone 0.98, strips' runs 0.79; sum 44.6
+           at the flush, N-copy (76 timed): header, bones and lights 11.33, vertices 1.03, strips, GE data and passes' records 11.87, into the frame 1.25, passes into the frame 2.53, cook's check, GE state and depth row 7.53, depth range from the cook 10.91, N-copy's vertices copied and redone 13.51, strips' runs 0.73; sum 60.7
+           cook counts over the group: converted with a cook 28200, N-ref 18600, N-copy 9600, nothing drawn 0, declined 0, blended vertices redone 142600, alpha redone 0, depth w from the cook 26757
+       --- dry half (3 turns): at the walk, us a timed group (3131 timed): walk and pointers 7.25, register 12.31, A+D packet 11.00, call's rest 3.12, way back 1.12, drawn areas 2.64, walk's end 1.56, to the hold: test, GS state and texture 20.59, the call kept 8.52, passes' look-ups 19.71; sum 87.8
+           at the flush, N-ref (177 timed): header, bones and lights 14.29, vertices 0.94, strips, GE data and passes' records 11.90, into the frame 1.34, passes into the frame 3.10, cook's check, GE state and depth row 3.61, depth range from the cook 6.35, N-copy's vertices copied and redone 0.95, strips' runs 0.80; sum 43.3
+           at the flush, N-copy (123 timed): header, bones and lights 11.68, vertices 0.93, strips, GE data and passes' records 11.64, into the frame 1.24, passes into the frame 2.48, cook's check, GE state and depth row 7.38, depth range from the cook 9.45, N-copy's vertices copied and redone 12.64, strips' runs 0.69; sum 58.1
+           cook counts over the group: converted with a cook 51646, N-ref 34973, N-copy 16673, nothing drawn 0, declined 0, blended vertices redone 238837, alpha redone 0, depth w from the cook 49052
+       --- plain full (8 turns): at the walk, us a timed group (7396 timed): walk and pointers 7.51, register 12.94, A+D packet 11.52, call's rest 3.31, way back 1.20, drawn areas 2.65, walk's end 1.71, to the hold: test, GS state and texture 22.43, the call kept 9.26, passes' look-ups 23.08; sum 95.6
+           at the flush, N-ref (490 timed): header, bones and lights 14.01, vertices 0.94, strips, GE data and passes' records 12.00, into the frame 1.32, passes into the frame 3.23, cook's check, GE state and depth row 3.69, depth range from the cook 6.98, N-copy's vertices copied and redone 0.96, strips' runs 0.78; sum 43.9
+           at the flush, N-copy (320 timed): header, bones and lights 11.36, vertices 0.97, strips, GE data and passes' records 11.74, into the frame 1.26, passes into the frame 2.54, cook's check, GE state and depth row 7.34, depth range from the cook 10.25, N-copy's vertices copied and redone 13.23, strips' runs 0.71; sum 59.4
+           cook counts over the group: converted with a cook 122024, N-ref 81241, N-copy 40783, nothing drawn 0, declined 0, blended vertices redone 598423, alpha redone 0, depth w from the cook 115796
+       --- plain half (7 turns): at the walk, us a timed group (5896 timed): walk and pointers 7.27, register 12.65, A+D packet 11.10, call's rest 3.21, way back 1.15, drawn areas 2.64, walk's end 1.62, to the hold: test, GS state and texture 21.20, the call kept 8.81, passes' look-ups 23.99; sum 93.7
+           at the flush, N-ref (424 timed): header, bones and lights 13.47, vertices 0.96, strips, GE data and passes' records 12.16, into the frame 1.32, passes into the frame 3.49, cook's check, GE state and depth row 3.70, depth range from the cook 7.09, N-copy's vertices copied and redone 0.99, strips' runs 0.78; sum 44.0
+           at the flush, N-copy (266 timed): header, bones and lights 11.45, vertices 1.01, strips, GE data and passes' records 11.93, into the frame 1.26, passes into the frame 2.68, cook's check, GE state and depth row 7.47, depth range from the cook 10.84, N-copy's vertices copied and redone 13.39, strips' runs 0.74; sum 60.8
+           cook counts over the group: converted with a cook 97290, N-ref 64170, N-copy 33120, nothing drawn 0, declined 0, blended vertices redone 491970, alpha redone 0, depth w from the cook 92190
+    == ME BY CHAIN (rdme49.py, gl50's groups: R / plain or dry / half or full; ms a PICTURE = ms in the turn / the lists the ME read in it)
+       --- R dry half: 2 turns (t71 t73), ms a PICTURE
+         ME own time: busy 111.2 = walks 95.1 + records 5.7 + fills 0.1 + frame ends and lists 10.2 + hand-over 0.0 + thinning 0.0; GE waits 0.0, idle 1.7
+         ME walks by chain (sum 95.1; lists read a turn 50.0): 0 chain 0 0.10; 1 chain 1 0.06; 2 people 41.17; 3 ship (opaque) 31.30; 4 chain 4 0.58; 5 sea 0.21; 6 sorted prims+meshes 12.25; 7 chain 7 0.79; 10 stage program (radar lines) 4.17; ends 4.25
+       --- R plain full: 1 turns (t76), ms a PICTURE
+         ME own time: busy 114.2 = walks 98.2 + records 5.6 + fills 0.1 + frame ends and lists 10.2 + hand-over 0.0 + thinning 0.0; GE waits 0.0, idle 16.7
+         ME walks by chain (sum 98.2; lists read a turn 50.0): 0 chain 0 0.08; 2 people 42.16; 3 ship (opaque) 30.35; 4 chain 4 0.59; 5 sea 2.51; 6 sorted prims+meshes 13.12; 7 chain 7 0.79; 10 stage program (radar lines) 4.18; ends 4.21
+       --- R plain half: 2 turns (t66 t68), ms a PICTURE
+         ME own time: busy 104.4 = walks 89.6 + records 5.2 + fills 0.1 + frame ends and lists 9.4 + hand-over 0.0 + thinning 0.0; GE waits 0.0, idle 1.9
+         ME walks by chain (sum 89.6; lists read a turn 50.0): 0 chain 0 0.10; 1 chain 1 0.06; 2 people 36.71; 3 ship (opaque) 29.69; 4 chain 4 0.59; 5 sea 2.50; 6 sorted prims+meshes 12.91; 7 chain 7 0.78; 10 stage program (radar lines) 4.15; ends 1.86
+       --- dry half: 3 turns (t70 t72 t74), ms a PICTURE
+         ME own time: busy 112.6 = walks 96.7 + records 5.6 + fills 0.1 + frame ends and lists 10.1 + hand-over 0.0 + thinning 0.0; GE waits 0.0, idle 3.8
+         ME walks by chain (sum 96.7; lists read a turn 50.0): 0 chain 0 0.10; 1 chain 1 0.06; 2 people 40.29; 3 ship (opaque) 31.20; 4 chain 4 0.58; 5 sea 0.24; 6 sorted prims+meshes 12.22; 7 chain 7 0.78; 10 stage program (radar lines) 7.28; ends 3.79
+       --- plain full: 8 turns (t55 t57 t59 t61 t63 t64 t75 t77), ms a PICTURE
+         ME own time: busy 111.4 = walks 96.3 + records 5.1 + fills 0.1 + frame ends and lists 9.8 + hand-over 0.0 + thinning 0.0; GE waits 0.0, idle 19.9
+         ME walks by chain (sum 96.3; lists read a turn 50.6): 0 chain 0 0.08; 2 people 38.78; 3 ship (opaque) 30.38; 4 chain 4 0.59; 5 sea 2.50; 6 sorted prims+meshes 13.00; 7 chain 7 0.79; 10 stage program (radar lines) 7.49; ends 2.49
+       --- plain half: 7 turns (t56 t58 t60 t62 t65 t67 t69), ms a PICTURE
+         ME own time: busy 107.8 = walks 93.0 + records 5.2 + fills 0.1 + frame ends and lists 9.5 + hand-over 0.0 + thinning 0.0; GE waits 0.0, idle 3.7
+         ME walks by chain (sum 93.0; lists read a turn 49.3): 0 chain 0 0.11; 1 chain 1 0.06; 2 people 36.56; 3 ship (opaque) 30.00; 4 chain 4 0.59; 5 sea 2.50; 6 sorted prims+meshes 12.88; 7 chain 7 0.78; 10 stage program (radar lines) 7.40; ends 1.90
+       by turn (t55-t77): t group pictures: walks a picture | people / ship / sea / sorted / stage program (chain 10) / ends a picture
+         t55 plain full 50: 94.6 | 37.8 / 29.7 / 2.5 / 13.2 / 7.88 / 1.9
+         t56 plain half 49: 93.9 | 36.4 / 30.9 / 2.5 / 12.9 / 7.46 / 1.9
+         t57 plain full 51: 94.7 | 37.5 / 30.7 / 2.5 / 12.9 / 7.45 / 1.9
+         t58 plain half 49: 93.4 | 36.5 / 30.6 / 2.5 / 12.8 / 7.44 / 1.9
+         t59 plain full 51: 94.2 | 37.5 / 30.3 / 2.5 / 12.9 / 7.44 / 1.9
+         t60 plain half 49: 91.8 | 36.5 / 29.1 / 2.5 / 12.8 / 7.37 / 1.9
+         t61 plain full 51: 93.7 | 37.5 / 29.7 / 2.5 / 13.0 / 7.43 / 1.9
+         t62 plain half 49: 92.8 | 36.5 / 29.8 / 2.5 / 13.0 / 7.44 / 1.9
+         t63 plain full 51: 94.7 | 37.6 / 30.6 / 2.5 / 13.0 / 7.43 / 1.9
+         t64 plain full 50: 94.8 | 37.8 / 30.5 / 2.5 / 13.0 / 7.42 / 1.9
+         t65 plain half 49: 93.5 | 36.7 / 30.4 / 2.5 / 12.9 / 7.37 / 1.9
+         t66 R plain half 50: 90.3 | 36.7 / 30.3 / 2.5 / 13.0 / 4.15 / 1.9
+         t67 plain half 50: 92.3 | 36.7 / 29.3 / 2.5 / 12.8 / 7.35 / 1.9
+         t68 R plain half 50: 88.8 | 36.7 / 29.0 / 2.5 / 12.9 / 4.15 / 1.9
+         t69 plain half 50: 93.1 | 36.7 / 29.9 / 2.5 / 13.0 / 7.35 / 1.9
+         t70 dry half 50: 93.4 | 38.5 / 30.5 / 0.3 / 12.2 / 7.36 / 2.8
+         t71 R dry half 50: 94.5 | 41.2 / 30.7 / 0.2 / 12.3 / 4.18 / 4.2
+         t72 dry half 50: 98.4 | 41.2 / 31.5 / 0.2 / 12.2 / 7.24 / 4.3
+         t73 R dry half 50: 95.6 | 41.2 / 31.9 / 0.2 / 12.2 / 4.16 / 4.3
+         t74 dry half 50: 98.4 | 41.2 / 31.5 / 0.2 / 12.2 / 7.24 / 4.3
+         t75 plain full 51: 102.1 | 42.3 / 31.0 / 2.4 / 12.9 / 7.45 / 4.3
+         t76 R plain full 50: 98.2 | 42.2 / 30.3 / 2.5 / 13.1 / 4.18 / 4.2
+         t77 plain full 50: 101.9 | 42.2 / 30.6 / 2.5 / 13.1 / 7.45 / 4.3
+    == MEMORY AT START (gl50, logs only; the emulator's free memory is not the PSP's: an XMB start has ~4 MB less than a PC-link start):
+        memory at start (gl50): the user partition's free memory: total 764 KB, largest block 512 KB; newlib's break 0b264000
+        memory at start (gl50): module sceKernelLibrary text 08800000 size 2944, data 64, bss 13376; 2 segments 16384 bytes from 08800000
+        memory at start (gl50): module MGS2T text 08804000 size 4581144, data 14348, bss 39819696; 3 segments 44415188 bytes from 08804000
+        memory at start (gl50): 2 modules in the user range (08800000-0a000000) with 43390 KB of segments
+        free memory: heap headroom 11472 KB; outside the heap: largest block 512 KB, total 764 KB
+    == GL46 / GL47 WITNESS AND BLACK BOX (gl47: the self-test tries 4 views; PASS = the ME can paint; FAIL with every view read = the ME cannot reach video memory by those views (expected, vram_research.md); the witness state 0 = watching, no stop seen; the black box mode 2):
+       gl46 black box (MGS2_BBOX 2): the file kept open, one aligned 512-byte sector write a second (4 records a sector), closed and opened again every 16 records (MGS2_BBOX_REOPEN), closed at the exit
+       gl46 witness (MGS2_WIT 1): on: a tick a quarter second from a main-CPU thread at priority 0x0f; the ME checks it in its waits and, in the main CPU's turns, in a 1-ms poll that replaces its HALT rest; ticks stopped 2 s (not at the end screen) -&gt; the ME paints MAIN CPU STOPPED, the phase tag, the vblank, the place word and the heartbeats into the top 128 rows of both frame buffers, every half second; it paints only after its boot self-test passed
+       gl47 witness: the self-test's views of VRAM on the ME, in order: 0 a4000000 (kseg1, uncached), 1 84000000 (kseg0, cached), 2 44000000 (user, uncached), 3 04000000 (user, cached); left out by MGS2_WIT_SKIP: 0; started again after a stop on a view: yes (MGS2_WIT_RETRY)
+       gl47 witness view 0 a4000000 (kseg1, uncached): read 00000010 00000010 00000010 00000010, want 3d647ff5 c29b800a 0 0: no
+       gl47 witness view 1 84000000 (kseg0, cached): read 00000010 00000010 00000010 00000010, want 3d647ff5 c29b800a 0 0: no
+       gl47 witness view 2 44000000 (user, uncached): read 00000010 00000010 00000010 00000010, want 3d647ff5 c29b800a 0 0: no
+       gl47 witness view 3 04000000 (user, cached): read 00000010 00000010 00000010 00000010, want 3d647ff5 c29b800a 0 0: no
+       gl46 witness self-test on the Media Engine: FAIL: no view read the main CPU's pattern (3d647ff5 c29b800a at VRAM +00780; the lines above give each view's read): the ME wrote nothing in VRAM
+       gl47 witness: the ME started at start 1; views left out 0 (MGS2_WIT_SKIP 0)
+       gl46 witness: the self-test did not pass: the ME keeps watching (its finding in the block, the black box's W field) but never paints
+       gl46 witness: tick thread 00f2717f at priority 0x0f (4 KB stack) from vb 99; the watcher: the Media Engine; self-test NOT passed (it never paints)
+       gl46 black box (MGS2_BBOX 2): opens 112, closes for the reopen every 16 records 111, closes after a failed write 0, write time mean 1.360 ms over 1785 records
+       gl46 witness: watcher the Media Engine, self-test FAIL, ticks 7136 from vb 99 (tick lateness max 7.38 ms), the watcher's checks 23872, state 0 (0 watching, 1 a stop found, 2 the ticks came back after one), paintings 0, ticks back after a stop 0, main-turn rests polled 122
+       gl47 witness: the view used 00000000 (none: it never paints), ME starts 1, views left out 0 (by MGS2_WIT_SKIP 0), exceptions on views 0 (last at view -1: Cause 00000000, EPC 00000000, BadVAddr 00000000)
+       self-test: FAIL | on the ME
+       witness at the end: state 0, paintings 0 (no stop seen)
+       gl47 views (the last start's lines are the ones that count; a "left out" view stopped the ME in an earlier start or was in MGS2_WIT_SKIP):
+          view 0 a4000000 (kseg1, uncached): read 00000010 00000010 00000010 00000010, want 3d647ff5 c29b800a 0 0: no
+          view 1 84000000 (kseg0, cached): read 00000010 00000010 00000010 00000010, want 3d647ff5 c29b800a 0 0: no
+          view 2 44000000 (user, uncached): read 00000010 00000010 00000010 00000010, want 3d647ff5 c29b800a 0 0: no
+          view 3 04000000 (user, cached): read 00000010 00000010 00000010 00000010, want 3d647ff5 c29b800a 0 0: no
+       gl47 result: the view used 00000000 (none: it never paints), ME starts 1, views left out 0 (by MGS2_WIT_SKIP 0), exceptions on views 0 (last at view -1: Cause 00000000, EPC 00000000, BadVAddr 00000000)
+       black box write time: write time mean 1.360 ms over 1785 records
+    == GL49 FREEZE GUARDS (kept in gl50) AND END TEST (OFF in gl50: MGS2_ENDTEST=0, expected "OFF"):
+       title: 'MGS2 harness gl50' (gl50)
+       fpu49 window lines: 4 (a line when a thread was made or a thread raised a flag it had not raised before)
+          fpu49 vb 99: threads 7 (FCR31 at start &gt; after the guard): user_main 00000e00&gt;00000000 cb 00000e00&gt;00000000 diag_power 00000e00&gt;00000000 diag_low 00000e00&gt;00000000 battery 00000e00&gt;00000000 exc_writer 00000e00&gt;00000000 ps2rc_me_pwr 00000e00&gt;00000000
+          fpu49 vb 99: flags (count, @ first vb; '!' = new since the last line): user_main! I2825@-1 U1963@33;
+          fpu49 vb 199: threads 9 (FCR31 at start &gt; after the guard): bbox 00000e00&gt;00000000 wit_tick 00000e00&gt;00000000
+          fpu49 vb 5699: flags (count, @ first vb; '!' = new since the last line): user_main! I26982@-1 U26120@33 O7381@5627;
+       fpu49 at the end (10 lines):
+          fpu49 at the end: 9 threads made through the guard (0 not tracked); FCR31 bits 2-6 (I U O Z V) per thread: count of samples that found the flag (the main thread and me_pic: samples it stayed set in; the others: raised since the last sample), @ the first vblank
+          fpu49   user_main    04637a07 FCR31 00000e00 &gt; 00000000, running, 873159 samples, flags  I873156@-1 U872294@33 O853555@5627
+          fpu49   cb           04644d0d FCR31 00000e00 &gt; 00000000, running, 1 samples, flags none
+          fpu49   diag_power   04619c3b FCR31 00000e00 &gt; 00000000, running, 15 samples, flags none
+          fpu49   diag_low     04610e49 FCR31 00000e00 &gt; 00000000, running, 33690 samples, flags none
+          fpu49   battery      03d7d553 FCR31 00000e00 &gt; 00000000, running, 839 samples, flags none
+          fpu49   exc_writer   03d85401 FCR31 00000e00 &gt; 00000000, running, 9025 samples, flags none
+          fpu49   ps2rc_me_pwr 00cabc79 FCR31 00000e00 &gt; 00000000, running, 1 samples, flags none
+          fpu49   bbox         00ca7479 FCR31 00000e00 &gt; 00000000, running, 3569 samples, flags none
+          fpu49   wit_tick     00f2717f FCR31 00000e00 &gt; 00000000, running, 7137 samples, flags none
+       the main thread (the game's, crt0's slot 0) must show FCR31 ... &gt; ... with bits 7-11 clear, then 0x01000001 from main(); every other thread bits 7-11 clear after the guard.  Flags: I U O Z V counts; the game's own thread raises I and O routinely (no trap: its enables are off).
+       div49 lines (zero divisors in our 64-bit divisions; expected none): 
+          div49 at the end: zero divisors: __udivdi3 0 (first vb 0; callers 00000000 00000000 00000000 00000000), __umoddi3 0 (first vb 0; callers 00000000 00000000 00000000 00000000)
+        poke49: MGS2_POKE entries 10 (1-8 by boot.c ee_poke, the rest here), applied here 2 (expected: 10 entries, 2 applied here)
+       endtest.txt (1 lines):
+          gl49 end test (MGS2_ENDTEST 0): off
+       END TEST: OFF (MGS2_ENDTEST not 1)
+    == PROBLEM COUNTERS (all should be none / 0):
+      nat (the ship's records: builder, no array, early fills, dropped, partly): none
+      np6 (the people's records: array full, key order, buffer end, other, no array, left, dropped): [(29600, {'left': 141.0})]
+      the people's growth late (the builder ran in arm 3 from the start on): none
+      F1: planned runs with a problem 0, check DIFFERING 0
+      XP check by turn (plans / DIFFERING): [(31800, 600, 0), (31900, 600, 0)]
+       gl46 witness (MGS2_WIT 1): on: a tick a quarter second from a main-CPU thread at priority 0x0f; the ME checks it in its waits and, in the main CPU's turns, in a 1-ms poll that replaces its HALT rest; ticks stopped 2 s (not at the end screen) -&gt; the ME paints MAIN CPU STOPPED, the phase tag, the vbla
+       me picture loop (task #180 step 4d-4): on: the loop on the PSP's Media Engine, queue of 256 entries, 4 results, at 0ba1cc00 (44 KB); the arena and the view's buffers in its eDRAM; turns: every other block of MGS2_ME_PIC_TURN vblanks the main CPU makes the picture itself; take-back after 1000 ms with
+      native step 1, converter: declined: count ... 0
+      native step 1, converter: native batches whose stub-time WORLD ... 0
+      XP check over the run (DIFFERING must be 0): gl40 XP totals: plans 124725 (failed: ranges 0, extents 0, arena 388, chain 0), xc_add calls 134537269, sort moves 446534803, copied back 396201217; XP check: plans compared 1200, DIFFERING 0 (first at vb -1: results 0, extents 0 / 0), by result only 0; M5 walks 3668040
+       me picture loop (task #180 step 4c): the loop on the ME (step 4d-4); entries posted 171042 (the thread woken 0 times), run by the main CPU itself 163147, dropped 0; turns 320 (of 100 vblanks); the loop: records 195366 (copies as the transfer ended 34, early 122723, walked from RAM 72609, over 0), fi
+    == BATTERY: first power event 000000ca: battery, level 74 t 0 s, vb -1: 74%, 4092 mV, 20 C, 299 min left (charging status 0); external pow | last HOME t 1818 s, vb 32000: 88%, 4152 mV, 20 C, 355 min left (charging status 1); external power 0, charging 1, low 0; Medi
