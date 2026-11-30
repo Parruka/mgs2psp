@@ -1,0 +1,40 @@
+--- /home/claude/main/build_gl49/psp.sh.gl48	2026-11-30 02:59:42.403114237 +0000
++++ /home/claude/main/build_gl49/m/scripts/psp.sh	2026-11-30 03:08:37.425744985 +0000
+@@ -27,7 +27,7 @@
+ #   xme_rest.o's instructions equal to v30me5's $MG/psp/me_rest.S renamed.  The gate now runs for RELINK too.
+ . "$(dirname "$0")/env.sh"
+ P=${PSPD:-$B/psp}; SDK=$PSPDEV/psp/sdk
+-TITLE=${TITLE:-MGS2 harness gl46}
++TITLE=${TITLE:-MGS2 harness gl49}   # gl49: was gl46 (the screen of gl47 and gl48 said gl46: their u builds took the default)
+ GENVU=${GENVU:-$M/gen41/gen_vu.h}   # gl41: tools/gl41_genvu.py's gen_vu.h (P1's vuc_fns, P3's hook and copy)
+ [ -f $G/wg/gen_s_w01a.h ] && [ -f $G/wgh/gen_elf.h ] && [ -f $G/vp22/gen_vu.h ] && [ -f $GENVU ] || { echo "psp.sh: headers missing (hdr.sh, vu.sh)"; exit 1; }
+ [ -e $P ] && { echo "psp.sh: $P exists: look at it and delete it by hand (a fresh folder each build)"; exit 1; }
+@@ -128,7 +128,8 @@
+   [ "$(psp-objdump -h exc3b_s.o | awk '$2 == ".text" { print $7 }')" = "2**2" ] &&
+   cc ps2rc_kcall.o "psp-gcc -I$SDK/include -c $HP/ps2rc_kcall.S -o ps2rc_kcall.o" &&
+   cc bbox.o "psp-gcc $BASEF -Os -fno-merge-constants -I$SDK/include -c $M/psp/bbox.c -o bbox.o" &&
+-  { [ ! -f $M/psp/wit.c ] || cc wit.o "psp-gcc $BASEF -Os -fno-merge-constants -I$SDK/include -c $M/psp/wit.c -o wit.o"; } || { echo "psp.sh: the catcher's units failed"; exit 1; } ) &   # gl44: bbox.o (H1, H2); gl46: wit.o (the ME witness's main-CPU side, no profile) when the tree has psp/wit.c
++  { [ ! -f $M/psp/wit.c ] || cc wit.o "psp-gcc $BASEF -Os -fno-merge-constants -I$SDK/include -c $M/psp/wit.c -o wit.o"; } &&
++  { [ ! -f $M/psp/fpg49.c ] || cc fpg49.o "psp-gcc $BASEF -Os -fno-merge-constants -mno-check-zero-division -I$SDK/include -I$M/ge -I$M/boot -c $M/psp/fpg49.c -o fpg49.o" && psp-objcopy --rename-section .rodata=.data.fpg49r fpg49.o; } || { echo "psp.sh: the catcher's units failed"; exit 1; } ) &   # gl49: fpg49.o (the freeze guards and the dry turns' wraps, no profile, no -ffunction-sections; its .rodata renamed .data.fpg49r so gl48's .rodata and .data keep their offsets: pads by padfit42)   # gl44: bbox.o (H1, H2); gl46: wit.o (the ME witness's main-CPU side, no profile) when the tree has psp/wit.c
+ wait
+ for o in gen.o gen_s_w00a.o gen_s_w01a.o gen_s_d00t.o gen_s_d01t.o boot_rt.o main_psp.o ge_me_rt.o xl_psp.o ps2rc_kcall.o bbox.o; do [ -f $o ] || { echo "psp.sh: $o missing"; exit 1; }; done
+ echo "psp.sh: objects $(( $(date +%s) - s0 )) s"
+@@ -151,8 +152,8 @@
+ # their wrappers (boot/np6_stub.h, in boot_rt.o), each made weak with <name>_orig added at its place, after the same checks: global, no
+ # clone, and gen.o's references to each exactly the calls and table word of gl40's object (P12e8b8 1 call, P12e790 2 calls; each 1 table
+ # word; an instrumented gen.o also takes the address, HI16 / LO16, for its indirect-call counts), so no caller took one in
+-for fx in P12e8b8:" 1 R_MIPS_26 1 R_MIPS_32 " P12e790:" 2 R_MIPS_26 1 R_MIPS_32 "; do
+-  f=${fx%%:*}; want=${fx#*:}
++for fx in P12e8b8:" 1 R_MIPS_26 1 R_MIPS_32 " P12e790:" 2 R_MIPS_26 1 R_MIPS_32 " P13bf78:" 1 R_MIPS_26 1 R_MIPS_32 "; do   # gl49: the sea builder P13bf78 too (boot/dry49.h's wrapper, in fpg49.o)
++  f=${fx%%:*}; want=${fx#*:}; [ $f = P13bf78 ] && [ ! -f $M/psp/fpg49.c ] && continue
+   sec=$(psp-objdump -t gen.o | awk -v f=$f '$NF == f { print $(NF-2) }'); val=$(psp-nm gen.o | awk -v f=$f '$3 == f && $2 == "T" { print $1 }')
+   [ -n "$sec" ] && [ -n "$val" ] || { echo "psp.sh: no global $f in gen.o"; exit 1; }
+   [ -z "$(psp-nm gen.o | awk '{ print $3 }' | grep "^$f\.")" ] || { echo "psp.sh: gen.o holds a clone of $f"; exit 1; }
+@@ -168,6 +169,7 @@
+ XOBJS="xl_psp.o ge_xlive.o ge_xlate.o ge_gsfront.o ge_gsup2.o ge_texconv.o ge_texcache.o ge_gelive.o ge_gebatch.o ge_xconv.o ge_vu1conv.o ge_gelist.o ge_xlme.o ge_xme.o ge_xme_me.o ge_fxthin.o ge_me_rt.o gl1_glue.o v26me_bat.o exc3b.o exc3b_s.o ps2rc_kcall.o hle_me.o bbox.o"   # gl44: bbox.o
+ [ -f wit.o ] && XOBJS="$XOBJS wit.o"   # gl46: the ME witness (main CPU), after bbox.o
+ [ -f xme_rest.o ] && XOBJS="$XOBJS xme_rest.o"   # gl28: the ME's rest, last (absent: the link as before)
++[ -f fpg49.o ] && XOBJS="$XOBJS fpg49.o"   # gl49: after everything else (gl48's code keeps its addresses); its wraps come with XLD
+ XLIBS="-Wl,--wrap=_sbrk,--wrap=host_vb_begin,--wrap=mgs2_exit,--wrap=sceKernelExitGame,--wrap=mgs2_main -lpspgu -lpspsystemctrl_user -Wl,-T,${MESEC:-$M/psp/me_sec.ld}${XLD:+ $XLD}"   # gl39: MESEC = another me_sec.ld, XLD = more link flags (data padding experiments; unset: the link as before)
+ make -f $M/psp/Makefile -j${J:-3} MG=$S W=$G/WP $MK OVL_SIZE=$OVLS LAYOUT=1 STAGES="$STAGES" PSP_EBOOT_TITLE="$TITLE" GENF="$GENF" RTX="$RTX" \
+   XOBJS="$XOBJS" MAINX="-DMGS2_XL -DMGS2_GL -DPOOL_KB=512" XLIBS="$XLIBS" $OO > make.log 2>&1
