@@ -1,0 +1,96 @@
+--- t49/psp/xl_psp.c	2026-11-28 22:09:31.486868959 +0000
++++ t50/psp/xl_psp.c	2026-11-30 14:02:05.909899303 +0000
+@@ -437,6 +437,19 @@
+   if (r) nge_k = 0;
+   sceKernelDcacheWritebackAll();
+ }
++/* gl50 (attic/gl50): MGS2_GE2_EARLY=1 (with MGS2_ME_PIC_GE2 > 0): the second frame memory (gl23) is taken from newlib's heap at main's start,
++   before the harness's other blocks, instead of in gl_setup; gl_setup takes that block.  Off (the default): gl49's order, byte for byte.
++   The block is the same size (GL_PSP_ARENA + GL_PSP_LIST); only where it lies in the heap and when it is taken change */
++static uint8_t *gl_vol2_early; static int gl_ge2e;
++void xl_psp_ge2_early(void (*o)(const char *, ...))
++{
++  const char *e = mgs2_getenv("MGS2_GE2_EARLY"), *g = mgs2_getenv("MGS2_ME_PIC_GE2");
++  if (!e || atoi(e) <= 0 || !g || atoi(g) <= 0) return;
++  gl_ge2e = 1; gl_vol2_early = memalign(64, GL_PSP_ARENA + GL_PSP_LIST);
++  o("picture (gl50): MGS2_GE2_EARLY: the second frame memory taken at the start: %s (%u KB at %08x); newlib's break then %08x\n",
++    gl_vol2_early ? "made" : "NOT made: no memory", (unsigned)((GL_PSP_ARENA + GL_PSP_LIST) >> 10), (unsigned)(uintptr_t)gl_vol2_early,
++    (unsigned)(uintptr_t)sbrk(0));
++}
+ static void gl_setup(void)
+ {
+   const char *e; struct mallinfo mi;
+@@ -462,7 +475,10 @@
+       || gb_arena(&glf.o, gl_vol, GL_PSP_ARENA - nge_k, GL_PSP_NB, GL_PSP_NV)) { fprintf(stderr, "picture: set-up failed: no picture\n"); return; }
+   gx_init(&gxl, (uint32_t *)(gl_vol + GL_PSP_ARENA), GL_PSP_LIST / 4, gl_vol + GL_PSP_ARENA, GL_PSP_LIST); gxl.ret = 1;   /* one block */
+   if ((e = mgs2_getenv("MGS2_ME_PIC_GE2")) && atoi(e) > 0) {   /* gl23: the second frame memory (the heap: the volatile block is full) */
+-    if ((gl_vol2 = memalign(64, gl_vol_n))) { memset(gl_vol2, 0, gl_vol_n); sceKernelDcacheWritebackInvalidateRange(gl_vol2, gl_vol_n);
++    if (gl_vol2_early) { gl_vol2 = gl_vol2_early; gl_vol2_early = 0; }   /* gl50: MGS2_GE2_EARLY's block (xl_psp_ge2_early) */
++    else if (gl_ge2e) gl_vol2 = 0;   /* (gl50: asked early and not made then: not asked again) */
++    else gl_vol2 = memalign(64, gl_vol_n);
++    if (gl_vol2) { memset(gl_vol2, 0, gl_vol_n); sceKernelDcacheWritebackInvalidateRange(gl_vol2, gl_vol_n);
+       gx_init(&gxl2, (uint32_t *)(gl_vol2 + GL_PSP_ARENA), GL_PSP_LIST / 4, gl_vol2 + GL_PSP_ARENA, GL_PSP_LIST); gxl2.ret = 1; }
+     fprintf(stderr, "picture (gl23): the second frame memory %s (%u KB at %08x)\n", gl_vol2 ? "made" : "NOT made: no memory (one frame on the GE side)",
+             (unsigned)gl_vol_n >> 10, (unsigned)(uintptr_t)gl_vol2); }
+@@ -2599,11 +2615,14 @@
+ /* a line per turn (ME turn: mq_tend; main CPU turn: mq_tstart), the counts since the turn before */
+ static long nat_c0[NC_N], nat_t0n[16]; static uint64_t nat_t0t, nat_w0[2];
+ static uint32_t ns_cha[NS_CH]; static int ns_chn; static long ns_ch_lists, ns_ch_unl, ns_ch_in;
++static long ng6_n0[NG6_N], r50_n0[6];   /* gl50: the np6 cook's and lever R's counts at the turn's start */
+ static NatSplit ns_s0; static long ns_fst0, ns_nf0[8], ns_km0[4], ns_l0[3], ns_nh0[3]; static uint64_t ns_rec0, ns_wk0, ns_b0, ns_q0, ns_nb0;   /* gl34: the counts at the turn's start */
+ static const char *const ns_name[NS_PN] = { "walk and pointers", "register", "A+D packet", "call's rest", "host call and GS state", "transform", "positions",
+   "cut test", "attributes", "texture", "strips", "GE transform and batch data", "depth range", "into the frame", "way back", "drawn areas", "walk's end",
+   /* gl38, the people's own stages */ "to the hold: test, GS state and texture", "the call kept", "passes' look-ups", "header, bones and lights", "vertices",
+-  "strips, GE data and passes' records", "into the frame", "passes into the frame" };
++  "strips, GE data and passes' records", "into the frame", "passes into the frame",
++  /* gl50, the np6 sub-stages of xc_lit_c2's native branch */ "cook's check, GE state and depth row", "depth range from the cook",
++  "N-copy's vertices copied and redone", "strips' runs" };
+ static uint64_t tm_h0[XME_H_N], tm_gx0[GX_T_N], tm_r0[XME_R_N], tm_l0; static long tm_n0[4], tm_rec0, tm_hk0, tm_ls0, tm_gl0, tm_gc0, f1_n0[12];   /* gl38: the timers' and F1's counts at the turn's start */
+ static void nat_t0set(void)
+ {
+@@ -2628,6 +2647,7 @@
+   for (int k = 0; k < 4; k++) tm_n0[k] = mq->n_gx[k];
+   tm_l0 = mq->t_k[XME_T_LIST]; tm_rec0 = mq->n_rec; tm_hk0 = mq->n_hook; tm_ls0 = mq->n_list; tm_gl0 = mq->n_gxl; tm_gc0 = mq->n_gxc;
+   for (int k = 0; k < 12; k++) f1_n0[k] = xl_f1_n[k];
++  for (int k = 0; k < NG6_N; k++) ng6_n0[k] = xc_nge6_n[k]; for (int k = 0; k < 6; k++) r50_n0[k] = xmp.r50_n[k];   /* gl50 */
+   ns_s0 = g_ns; ns_fst0 = g_nat_fst; for (int k = 0; k < 8; k++) ns_nf0[k] = xl_nf_n[k]; for (int k = 0; k < 4; k++) ns_km0[k] = vc_km_n[k];   /* gl34 */
+   for (int k = 0; k < 3; k++) ns_nh0[k] = lw_nh_n[k];
+   ns_wk0 = mq->t_k[XE_WALK]; ns_rec0 = mq->t_k[XE_REC]; ns_b0 = xmc.bytes; ns_q0 = xmc.nat_qw; ns_nb0 = mq->n_natb; ns_l0[0] = ns_ch_lists; ns_l0[1] = ns_ch_unl; ns_l0[2] = ns_ch_in;
+@@ -2730,9 +2750,35 @@
+       v = pn ? (double)(s->t[NS_PN + k] - ns_s0.t[NS_PN + k]) / us / (double)pn : 0.0; if (v == 0.0) continue;
+       sw += v; fprintf(stderr, " %s %.2f,", ns_name[k], v); }
+     fprintf(stderr, " sum %.2f; at the flush:", sw);
+-    for (int k = NS_P_C2; k < NS_PN; k++) { double v = hn ? (double)(s->t[NS_PN + k] - ns_s0.t[NS_PN + k]) / us / (double)hn : 0.0;
++    for (int k = NS_P_C2; k < NS_P6_COOK; k++) { double v = hn ? (double)(s->t[NS_PN + k] - ns_s0.t[NS_PN + k]) / us / (double)hn : 0.0;
+       sf += v; fprintf(stderr, " %s %.2f,", ns_name[k], v); }
+-    fprintf(stderr, " sum %.2f\n", sf); }
++    fprintf(stderr, " sum %.2f\n", sf);
++    /* gl50 (ge/natsplit.h NS_B6W .. NS_B6F): the GE-native people (np6 records, lw_nat6) by stage at the walk, and their held calls at the
++       flush by the path xc_lit_c2 took (today's vertex loop, N-ref, N-copy); the cook's counts (ge/nge.h NG6_*) over the turn */
++    long p6 = s->p6n - ns_s0.p6n, pf[3]; double s6 = 0;
++    for (int j = 0; j < 3; j++) pf[j] = s->p6f[j] - ns_s0.p6f[j];
++    fprintf(stderr, "people np6 split vb %ld-%ld me turn (gl50; ticks a ms %u): np6 groups in the timed walks %ld, of them timed at the walk %ld, at "
++            "their flush %ld (today's path %ld, N-ref %ld, N-copy %ld; failed %ld); us a timed group by stage (each holds one read); at the walk:",
++            vb0, vb, (unsigned)mq_tdiv, s->p6seen - ns_s0.p6seen, p6, pf[0] + pf[1] + pf[2], pf[0], pf[1], pf[2], s->p6bad - ns_s0.p6bad);
++    for (int k = 0; k < NS_PN; k++) { double v; if (k >= NS_P_C2) continue;
++      v = p6 ? (double)(s->t[NS_B6W + k] - ns_s0.t[NS_B6W + k]) / us / (double)p6 : 0.0; if (v == 0.0) continue;
++      s6 += v; fprintf(stderr, " %s %.2f,", ns_name[k], v); }
++    fprintf(stderr, " sum %.2f", s6);
++    static const char *const p6n[3] = { "today's path", "N-ref", "N-copy" };
++    for (int j = 0; j < 3; j++) { double sj = 0; if (!pf[j]) continue;
++      fprintf(stderr, "; at the flush, %s:", p6n[j]);
++      for (int k = NS_P_C2; k < NS_PN; k++) { const double v = (double)(s->t[NS_B6F + j * NS_PN + k] - ns_s0.t[NS_B6F + j * NS_PN + k]) / us / (double)pf[j];
++        sj += v; fprintf(stderr, " %s %.2f,", ns_name[k], v); }
++      fprintf(stderr, " sum %.2f", sj); }
++    { long d[NG6_N]; for (int k = 0; k < NG6_N; k++) d[k] = xc_nge6_n[k] - ng6_n0[k];
++      fprintf(stderr, "; cook counts: converted with a cook %ld, N-ref %ld, N-copy %ld, nothing drawn %ld, declined (no match) %ld, blended vertices "
++              "redone %ld, alpha redone %ld, depth w from the cook %ld\n", d[NG6_TRY], d[NG6_REF], d[NG6_COPY], d[NG6_EMPTY], d[NG6_NO_MATCH],
++              d[NG6_BLEND_V], d[NG6_ALPHA], d[NG6_ZW]); } }
++  if (me) {   /* gl50 lever R (ge/xlme.c lw_walk, OPT2_R50): the chain-10 stage program's items the walk passed */
++    long d[6]; for (int k = 0; k < 6; k++) d[k] = xmp.r50_n[k] - r50_n0[k];
++    fprintf(stderr, "lever r vb %ld-%ld me turn R %d (gl50; 1: chain 10's items whose VU writes a later item of their half writes again are "
++            "passed): runs %ld, their items %ld, items passed %ld, STROW tags in runs %ld, runs with none passed %ld, items out of form %ld\n",
++            vb0, vb, (g_opt2 & OPT2_R50) != 0, d[0], d[1], d[2], d[3], d[4], d[5]); }
+   if (me && mq->ns_on) {   /* gl34 (ge/natsplit.h): the ME's time inside the native path, and the walks' time by chain */
+     const NatSplit *s = &g_ns; long n = s->n - ns_s0.n, seen = s->seen - ns_s0.seen, cn = s->cal_n - ns_s0.cal_n; double us = (double)mq_tdiv / 1000.0, sum = 0;
+     double nat = (double)(xmp.nat_t - nat_t0t) / mq_tdiv;

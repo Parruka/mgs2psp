@@ -1,0 +1,43 @@
+--- t49/boot/xlive_chk.c	2026-11-28 21:55:03.841058308 +0000
++++ t50/boot/xlive_chk.c	2026-11-30 14:24:53.024216420 +0000
+@@ -387,6 +387,15 @@
+   if (gx_dz_on) { int n = 0; gxl.dz = gx_dz_arm(&gx_dz, vb, &n, 0); gxl.dzn = n; }   /* gl29: the frame's arm (xl_psp.c's mq_frame and gl_list) */
+   if (gx_frame(&gxl, &gxh, &F, d) && ++gx_fail <= 50)
+     fprintf(stderr, "picture: vb %ld: the list did not fit: %ld batches left out (%ld words, %ld aux bytes)\n", vb, gxl.c.dropped, gxl.c.words, gxl.c.aux);
++  { /* gl50 (twin only): MGS2_GX_LDUMP=<file>:<from vb>:<to vb>: each frame's GE list as built (its words, then its own vertex / index
++       bytes from aux + alow), after a header {vb, words, aux bytes}: lever R's direct word compare (R on against off) */
++    static FILE *ld; static long ld_a = -1, ld_b = -2; static int ld_init;
++    if (!ld_init) { const char *e = getenv("MGS2_GX_LDUMP"); ld_init = 1;
++      if (e) { char nm[512]; const char *c2 = strrchr(e, ':'), *c1 = c2 ? c2 - 1 : 0; while (c1 && c1 > e && *c1 != ':') c1--;
++        if (c1 && c1 > e && (size_t)(c1 - e) < sizeof nm) { memcpy(nm, e, (size_t)(c1 - e)); nm[c1 - e] = 0; ld_a = atol(c1 + 1); ld_b = atol(c2 + 1); ld = fopen(nm, "wb"); }
++        fprintf(stderr, "xlive: MGS2_GX_LDUMP %s (frames vb %ld-%ld)\n", ld ? "open" : "NOT open", ld_a, ld_b); } }
++    if (ld && vb >= ld_a && vb <= ld_b) { const uint32_t h[3] = { (uint32_t)vb, gxl.n, gxl.cap_aux - gxl.alow };
++      fwrite(h, 4, 3, ld); fwrite(gxl.w, 4, gxl.n, ld); fwrite(gxl.aux + gxl.alow, 1, gxl.cap_aux - gxl.alow, ld); fflush(ld); } }
+   gx_drop += gxl.c.dropped; if (gxl.c.words > gx_wmax) gx_wmax = gxl.c.words; if (gxl.c.aux > gx_amax) gx_amax = gxl.c.aux;
+   gx_c1p += gxl.c.c1_passes; gx_c1b += gxl.c.c1_bones; gx_c1w += gxl.c.c1_words;
+   gx_c4s += gxl.c.fx_spr; gx_c4r += gxl.c.fx_lruns; gx_c4l += gxl.c.fx_lines;
+@@ -1138,6 +1147,8 @@
+           nlw_p.nat_core, nlw_p.nat_fed, nlw_p.nat_bad, nlw_p.nat_late, nlw_p.nat_stop, nlw_p.nat_in, nlw_p.nat_out, nlw_p.nat_part,
+           nlw_c.nat_grp, nlw_p.lw_grp[1], nlw_p.lw_grp[2], nlw_p.lw_grp[3], nlw_p.lw_grp[4], nlw_p.lw_bad, (unsigned)nlw_used_max,
+           (unsigned)nlw_ext_max);
++  fprintf(stderr, "nat lw r50 (gl50 lever R, ge/xlme.c lw_walk): runs %ld, their items %ld, items passed %ld, the runs' STROW tags %ld, runs "
++          "with no item passed %ld, items met out of form %ld\n", nlw_p.r50_n[0], nlw_p.r50_n[1], nlw_p.r50_n[2], nlw_p.r50_n[3], nlw_p.r50_n[4], nlw_p.r50_n[5]);
+   fprintf(stderr, "nat lw people: groups planned and copied %ld (no room %ld), taken by walks from RAM %ld; merge runs %ld, groups to the core %ld, "
+           "fed word by word %ld, dropped %ld, drawn at a planned walk's end %ld; groups the plans counted %ld\n", nlw_planned6, nlw_room6, nlw_direct6,
+           nlw_p.np6_runs, nlw_p.np6_core, nlw_p.np6_fed, nlw_p.np6_bad, nlw_p.np6_late, nlw_c.np6_grp);   /* step 2 */
+@@ -1200,8 +1211,15 @@
+     for (int b = 0; b < 2; b++) nlw_p.np6_r[b] = xc_nge_ref6[b] ? xc_nge_ref6[b] + g_np6[b].cur : 0; }
+   nlw_p.ch_i = -1;   /* gl34 (no clock here: the chains are not timed) */
+   { static int hc = -1; if (hc < 0) { const char *e = getenv("MGS2_NAT_HCHK"); hc = e ? atoi(e) : 0; } nlw_p.nh_chk = hc; }   /* gl34 (ge/xlme.c lw_nptr_h) */
++  nlw_p.r50 = (g_opt2 & OPT2_R50) != 0;   /* gl50 lever R (ge/xlme.c lw_walk; the PSP's from the record's opt2 by xm_switch) */
+   xm_walk(&nlw_p, 1, chcr, madr, qwc, tadr, g_xl_lane, g_opt);
+   M.view = 0;
++  { static FILE *rd; static int ro = -1;   /* gl50 (MGS2_R50_DUMP=<file>): after each chain-10 transfer, the vblank, the translator's state
++                                              digests and its whole VU memory as the translator sees it (4,096 words), binary, for a word
++                                              compare of lever R on and off */
++    if (ro < 0) { const char *e = getenv("MGS2_R50_DUMP"); ro = e && *e ? 1 : 0; if (ro && !(rd = fopen(e, "wb"))) ro = 0; }
++    if (ro && gl_bd_chi == 10) { static uint8_t lv[16384]; uint32_t h[5], w[2] = { (uint32_t)cur_vb, 0 };
++      xl_state_dig(h); xl_vm_logical(lv); fwrite(w, 4, 2, rd); fwrite(h, 4, 5, rd); fwrite(lv, 1, sizeof lv, rd); } }
+   if (r && nlw_p.nat_b >= 0) { g_nat[nlw_p.nat_b].cur += (uint32_t)nlw_p.nat_used; nlw_direct += nlw_p.nat_used; }
+   if (r && nlw_p.np6_b >= 0) { g_np6[nlw_p.np6_b].cur += (uint32_t)nlw_p.np6_used; nlw_direct6 += nlw_p.np6_used; }   /* step 2 */
+   { const int ci = gl_bd_chi >= 0 && gl_bd_chi < NS_CH ? gl_bd_chi : NS_CH;   /* step 2: by chain */
