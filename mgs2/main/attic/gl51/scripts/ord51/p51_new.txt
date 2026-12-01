@@ -1,0 +1,1 @@
+ge_xlate.o:kick_ad:0x0bc0 ge_gelive.o:gl_tex51:0x11cc ge_texcache.o:tk_m51_ok:0x0180 ge_texcache.o:tk_m51_again:0x0368 ge_texcache.o:tk_m51_rec:0x0444 ge_texcache.o:tk_m51_ma:0x0694 ge_texcache.o:tk_m51_gen:0x06a8 ge_gsup2.o:gu_m51_same:0x06e0 ge_gsup2.o:gu_m51_rows:0x0788

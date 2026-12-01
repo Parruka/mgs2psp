@@ -1,0 +1,35 @@
+--- t50/ge/xconv.c	2026-11-30 13:59:35.392599945 +0000
++++ t52/ge/xconv.c	2026-11-30 21:45:10.430109006 +0000
+@@ -27,8 +27,32 @@
+ 
+ /* the GS state of the call's first primitive (xconv.h XcGs), as gsref's setup() reads it from the registers (PRMODECONT picks PRIM or
+    PRMODE) */
++#ifndef __psp__
++/* gl51 probe (x86, reads only; ge/xlme.c MGS2_P51): each GS state taken inside a probed group, as two hashes: the state without the
++   screen's fields (offset, scissor) and the screen's fields with FOGCOL */
++extern int xl_p51_in; uint64_t xc_p51_st[8], xc_p51_sc[8]; int xc_p51_n;
++static void xc_p51_gs(const uint64_t *gr, const XcGs *d)
++{
++  if (!xl_p51_in) return;
++  if (xc_p51_n < 8) { XcGs e = *d; uint64_t hs = 0xcbf29ce484222325ull; const int v[6] = { e.ofx, e.ofy, e.scx0, e.scx1, e.scy0, e.scy1 };
++    for (int i = 0; i < 6; i++) hs = (hs ^ (uint32_t)v[i]) * 0x100000001b3ull;
++    hs = (hs ^ (gr[0x3d] & 0xffffff)) * 0x100000001b3ull;
++    e.ofx = e.ofy = e.scx0 = e.scx1 = e.scy0 = e.scy1 = 0;
++    uint64_t h = 0x84222325cbf29ce4ull; const uint8_t *b = (const uint8_t *)&e; for (unsigned i = 0; i < sizeof e; i++) h = (h ^ b[i]) * 0x100000001b3ull;
++    xc_p51_st[xc_p51_n] = h; xc_p51_sc[xc_p51_n] = hs; }
++  xc_p51_n++;
++}
++static void xc_gs_(const uint64_t *gr, XcGs *d);
+ static void xc_gs(const uint64_t *gr, XcGs *d)
+ {
++  xc_gs_(gr, d);
++  xc_p51_gs(gr, d);
++}
++static void xc_gs_(const uint64_t *gr, XcGs *d)
++#else
++static void xc_gs(const uint64_t *gr, XcGs *d)   /* gl51: on the PSP t50's function as it was (ge_xconv.o byte-equal to gl50's) */
++#endif
++{
+   uint64_t pr = gr[0x00], at = (gr[0x1a] & 1) ? pr : gr[0x1b];
+   d->iip = at >> 3 & 1; d->tme = at >> 4 & 1; d->fge = at >> 5 & 1; d->abe = at >> 6 & 1; d->ctxt = at >> 9 & 1;
+   int c = d->ctxt;

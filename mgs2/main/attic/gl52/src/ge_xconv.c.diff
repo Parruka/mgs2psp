@@ -1,0 +1,48 @@
+--- t52/ge/xconv.c	2026-11-30 21:45:10.430109006 +0000
++++ t53/ge/xconv.c	2026-12-01 00:19:51.306401767 +0000
+@@ -1593,6 +1593,45 @@
+   xc_pass_look(c, h, &r->pd[r->np], &r->pt[r->np]); r->pk[r->np] = pass; r->np++;
+   return 1;
+ }
++/* gl52 N52 (xconv.h; ge/xlate.h xl_n52_group): xc_hold_test's lane-2 test (and gl_call's C2 bound) from the record's header and the call's
++   record; xc_hold's and xc_hold_pass's work without the texture look-ups (the host's) and without the image (xlate.c xl_n52_img) */
++int xc_n52_test(const XlCall *c, const uint32_t *h, int c2, uint32_t *bound, int *npd)
++{
++  const XlRec *r = c->rec;
++  if (c->cont || !is_p06(c->entry) || vc_p06_exact) return 0;
++  uint32_t n = h[0] & 0xffff, hy = h[1] & 0xffff;
++  if (n < 1 || n > 64 || r->row[2] != 0x1000u) return 0;
++#define HS(s, kd) (r->p[s] && r->kind[s] == (kd) && r->num[s] >= n)
++  if (!HS(0, 2) || !HS(1, 2) || !HS(2, 4) || ((hy & 0x10) && !HS(3, 4)) || (hq_tint(c->entry) && !HS(5, 2))) return 0;
++#undef HS
++  if ((((h[2] & 0xffff) - 0x8000u) & 0x8000) != 0) return 0;
++  const xc_h16 *B = (const xc_h16 *)r->p[1]; uint32_t i = 2;
++  while (i < n && (B[4 * i + 3] & 0x8000)) i++;
++  if (i >= n) return 0;
++  *npd = ((hy & 0x10) != 0) + hq_p3(hy);
++  *bound = (uint32_t)(sizeof(GerXform) + (size_t)(1 + ((hy & 0x10) != 0) + ((hy & 0x700) != 0)) * sizeof(GerLit)) + n * (24 + 24 + 24 + 4);
++  if (c2) { const uint32_t b2 = xc_c2_bound(n, hy); if (b2 > *bound) *bound = b2; }
++  return 1;
++}
++void xc_n52_hold(const XlCall *c, uint32_t hy, XcHeld *r, int *skin, int *p3)
++{
++  Lp.on = 0;
++  r->ng6 = xc_nge_cur6;
++  St.calls[3]++;
++  xc_gs(c->gr, &r->d);
++  memset(&r->t, 0, sizeof r->t); r->t.index = -1;
++  r->entry = c->entry; r->top = c->top; r->hy = hy & 0xffff; r->fogcol = (uint32_t)(c->gr[0x3d] & 0xffffff);
++  r->rec = *c->rec; r->np = 0; r->slot = r->pslot[0] = r->pslot[1] = -1;
++  if (xc_held_poison) memset(r->img, 0xa5, sizeof r->img);
++  *skin = hq_skin(r->entry); *p3 = hq_p3(r->hy);
++}
++int xc_n52_pass(const XlCall *c, int pass, XcHeld *r)
++{
++  if (!(pass == 2 ? (r->hy & 0x10) != 0 : pass == 3 ? hq_p3(r->hy) : 0) || r->np >= 2) return -1;
++  const int k = r->np;
++  xc_gs(c->gr, &r->pd[k]); memset(&r->pt[k], 0, sizeof r->pt[k]); r->pt[k].index = -1; r->pk[k] = pass; r->np++;
++  return k;
++}
+ static uint8_t LpKeep[sizeof Lp];
+ static const uint8_t *C7Pl[XC_7S];   /* sb10 T2: the record data each P07 slot of Sv holds (0: not known) */
+ static void c7_log_reset(void);

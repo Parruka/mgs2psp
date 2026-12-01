@@ -1,0 +1,52 @@
+--- t50/boot/xlive_chk.c	2026-11-30 14:24:53.024216420 +0000
++++ t52/boot/xlive_chk.c	2026-11-30 21:48:50.605988347 +0000
+@@ -423,6 +423,41 @@
+       fprintf(stderr, "picture: vb %ld drawn2 %016llx\n", vb, (unsigned long long)s); }
+   }
+ }
++/* gl51 (attic/gl51/state.md 6): MGS2_M51=<hex> the M51 word for the run, MGS2_M51_CYCLE=<hex>,<hex>,... a word for each turn of
++   MGS2_OPT_CYCLE's schedule (as MGS2_OPT2_CYCLE; turns past the list: MGS2_M51), MGS2_M51_CHK=1 each lever's check mode (twin only).
++   Bits (ge/gelive.h): 1 texture by record, 2 cooked state, 4 held call from the stub.  A frame takes its begin's word (as the PSP's hook) */
++static int m51_at(long vb)
++{
++  static int init, ncyc, ncfg = 7; static uint32_t def, cyc[128]; static long from = -1, n = 1;
++  if (!init) { const char *e; init = 1;
++    if ((e = getenv("MGS2_M51"))) def = (uint32_t)strtoul(e, 0, 16);
++    if ((e = getenv("MGS2_OPT_CYCLE"))) { int k = 0;
++      if (sscanf(e, "%ld:%ld%n", &from, &n, &k) != 2 || n <= 0) from = -1;
++      else if (e[k] == ':') { char *p = (char *)e + k; ncfg = 0; while ((*p == ':' || *p == ',') && ncfg < 128) { (void)strtoul(p + 1, &p, 16); ncfg++; } if (!ncfg) from = -1; } }
++    if ((e = getenv("MGS2_M51_CYCLE"))) { char *p = (char *)e; while (ncyc < 128 && *p) { cyc[ncyc++] = (uint32_t)strtoul(p, &p, 16); if (*p != ',') break; p++; } }
++    if (getenv("MGS2_M51") || getenv("MGS2_M51_CYCLE") || getenv("MGS2_M51_CHK"))
++      fprintf(stderr, "m51: gl51 MGS2_M51 %x, MGS2_M51_CYCLE %s, MGS2_M51_CHK %s (bits: 1 texture by record, 2 cooked state, 4 held call)\n", (unsigned)def,
++              getenv("MGS2_M51_CYCLE") ? getenv("MGS2_M51_CYCLE") : "none", getenv("MGS2_M51_CHK") ? getenv("MGS2_M51_CHK") : "0"); }
++  if (from < 0 || vb <= from) return (int)def;
++  const int i = (int)(((vb - from - 1) / n) % ncfg);
++  return (int)(i < ncyc ? cyc[i] : def);
++}
++static void m51_frame(long vb)   /* a frame begins: its word; a line a turn (100 vblanks) with the turn's counts */
++{
++  static int chk = -1; static long t0 = -1, n0[GM51_N], a0[8]; static int w0;
++  if (chk < 0) chk = getenv("MGS2_M51_CHK") ? atoi(getenv("MGS2_M51_CHK")) & 1 : 0;
++  glf.m51 = m51_at(vb); glf.m51chk = chk; xl_m51 = glf.m51; xl_m51chk = chk;   /* (bit 2: ge/xlate.h xl_m51) */
++  if (t0 < 0) { t0 = vb / 100; w0 = glf.m51; for (int k = 0; k < GM51_N; k++) n0[k] = glf.m51_n[k]; for (int k = 0; k < 8; k++) a0[k] = xl_m51_n[k]; }
++  if (vb / 100 != t0) {
++    long d[GM51_N], a[8]; long any = 0; for (int k = 0; k < GM51_N; k++) { d[k] = glf.m51_n[k] - n0[k]; any |= d[k]; n0[k] = glf.m51_n[k]; }
++    for (int k = 0; k < 8; k++) { a[k] = xl_m51_n[k] - a0[k]; any |= a[k]; a0[k] = xl_m51_n[k]; }
++    if (any || w0) fprintf(stderr, "m51 turn vb %ld-%ld word %x: tex look-ups %ld, answered %ld, recorded %ld, not in the table %ld, stale: mode %ld, "
++                           "generation %ld, entries %ld, CLUT rows %ld, CLUT id %ld; check compared %ld, differing %ld; A+D packets in line %ld, "
++                           "the generic way %ld, check compared %ld, differing %ld, with PRE %ld; generic for NREG / descriptor %ld, EOP / FLG / NLOOP %ld, path busy %ld\n", t0 * 100, vb - 1, (unsigned)w0,
++                           d[GM51_ASK], d[GM51_HIT], d[GM51_REC], d[GM51_MISS], d[GM51_SW], d[GM51_GEN], d[GM51_ENT], d[GM51_ROW], d[GM51_PID],
++                           d[GM51_CHK], d[GM51_BAD], a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
++    t0 = vb / 100; w0 = glf.m51; }
++}
+ static void gb_line(const GlCount *n, int64_t db, int64_t tb, const char *what)   /* db, tb: n's data and texture bytes (psp/xl_psp.c gl_line) */
+ {
+   fprintf(stderr, "%s %ld batches (%ld transform), %ld vertices, %lld KB data, %ld textures (%lld KB, %ld new 16-bit); primitives %ld (%ld "
+@@ -1649,6 +1684,7 @@
+           fprintf(stderr, "picture: step 2: vb %ld: frames begin with the smaller arena (%u KB)\n", vb, (unsigned)((GL_PSP_ARENA - nge_x86_kg) >> 10)); }
+         else if (gst == 1 && ++gn >= 3) { gst = 2; nge_grow(0, vb); } }
+       gl_begin(&glf);
++      m51_frame(vb);   /* gl51 (ge/gelive.h GlFrame.m51) */
+       if (gx_on && gx_first < 0) { gx_first = vb; fprintf(stderr, "picture: the first frame begins at vb %ld\n", vb); } } }
+   if (on && vc_on) vc_cline(vb - 1);
+   if (on) for (int k = 0; k < census_n; k++) if (census_at[k] == vb - 1) ec_report(vb - 1);

@@ -1,0 +1,39 @@
+--- t52/ge/xlate.h	2026-11-30 21:48:50.604790337 +0000
++++ t53/ge/xlate.h	2026-12-01 00:29:57.412741179 +0000
+@@ -236,6 +236,36 @@
+ /* sb2, Stage B lane 2: a P12e8b8 group (runtime/ee_io.h lane_p06): q0 as above, dp the data of its nine slots after the constant block
+    (0: a slot not sent, its tag a CNT of 0 with the slot's STCYCL and a NOP).  As xl_lane_p04, for every P06 entry (XlCall.rec lane 2) */
+ int xl_lane_p06(const uint32_t *t, uint32_t tadr, int q0, const uint32_t *const *dp);
++/* gl52 N52 (attic/gl52/state.md 1): a people group drawn natively (ge/natp06.h nat_n52_group, when xl_m51 has M51 bit 8), without the
++   VIF, the VU memory model or the GIF: xl_n52_group does what xl_lane_p06 and call() do for the group, from the record (the double buffer;
++   the call's and its passes' A+D packets into the GS registers and the front, as gif_qw writes them; the template's PRIM; gf_unknown) and
++   asks the host (xl_on_n52) to hold the call as gl_call / gl_pass would (XL_N52_PRE without side effects: 0 not held as today, 1 held,
++   2 the host does not draw now; then XL_N52_HOLD and each pass's XL_N52_PASS).  0: nothing done (today's path takes the group).  Left
++   for the run's end (xl_n52_end; consecutive groups of one walk step): the VU memory (every write not overwritten later, oldest first),
++   VIF and path 1's end state, the CLUT loads with CLD 1-3 (kept in a list, each once in the order of its last request; xl_n52_clut does
++   them sooner, before a texture look-up that reads the CLUT buffer), the drawn areas after each context's first (once at the end, in the
++   order of their last draw).  xl_n52_gofs: the CLUT loads today's path would have counted so far minus those made (the host keeps its
++   texture memo in today's count; XL_N52_END: the memo back to the loads made).  xl_n52_img: the held call's image (xconv.h XC_HI) from
++   the block, header and material.  xl_n52_cov: the look-up of pass k (TEX0 of context ctxt in gr) reads the CLUT rows of the buffer's last
++   load (made or waiting) with the same CLUT fields, the texture sources unchanged since (or reads no CLUT) */
++typedef struct {
++  uint32_t entry, T, hy, n, k;           /* the call's entry, top, header y and count; k: XL_N52_PASS's pass (2, 3) */
++  const uint32_t *hdr;                   /* the header's words (the record's) */
++  const uint32_t *blk, *mat[3];          /* the block (T + 0 .. 0x17) and materials as the VU memory holds them now (0: read it there) */
++
++  uint32_t bound, need; int npd, hr;     /* the host's (XL_N52_PRE to XL_N52_HOLD); hr: XL_N52_PRE's answer */
++} XlN52;
++typedef int (*XlN52Fn)(void *ctx, int op, const XlCall *c, XlN52 *o);
++enum { XL_N52_PRE, XL_N52_HOLD, XL_N52_PASS, XL_N52_END };
++enum { N52_GRP, N52_RUNS, N52_REF, N52_R_VIF, N52_R_PATH, N52_R_ENTRY, N52_R_UD, N52_R_AD, N52_R_AREA, N52_R_STACK, N52_R_HOST, N52_NOW,
++       N52_CREQ, N52_CDONE, N52_C45, N52_DREAL, N52_DEND, N52_DREG, N52_VU, N52_THIT, N52_TREC, N52_TLOOK, N52_TMEMO, N52_TFLUSH, N52_THITR, XL_N52_NN };
++void xl_on_n52(XlN52Fn fn, void *ctx);
++int xl_n52_group(const void *g6, const uint32_t *const *dp);
++void xl_n52_end(void);
++void xl_n52_img(const XlN52 *o, uint32_t (*img)[4], int skin, int p3);
++int xl_n52_cov(const XlN52 *o, int k, const uint64_t *gr, int ctxt);
++void xl_n52_clut(void);
++extern long xl_n52_gofs, xl_n52_n[XL_N52_NN];
+ /* sb5, Stage B lane 4: one P07 slot (runtime/ee_io.h lane_p07; renderer_notes 11.32): t its first tag (guest address tadr), dp[k] the data
+    of tag k (0: not sent, and for the tags without an UNPACK; the CNT's data is the slot's own).  As xl_lane_p04, the call's streams in
+    XlCall.rec lane 4 when its entry is P07 */

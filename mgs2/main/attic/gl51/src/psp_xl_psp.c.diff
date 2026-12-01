@@ -1,0 +1,76 @@
+--- t50/psp/xl_psp.c	2026-11-30 14:02:05.909899303 +0000
++++ t52/psp/xl_psp.c	2026-11-30 21:42:23.799875742 +0000
+@@ -129,6 +129,24 @@
+    rt_nat_cull_at: MGS2_NAT_CULL=<bits> for the whole run, MGS2_NAT_CULL_CYCLE=<bits>,... by MGS2_OPT_CYCLE's turns (turn k from vb
+    from + 1 + 100 k with MGS2_OPT_CYCLE=from:100:...), MGS2_NAT_CULLCHK=1 the check mode (0x80) */
+ char *mgs2_getenv(const char *k);   /* (main_psp.c; declared again below) */
++/* gl51 (attic/gl51/state.md 6): MGS2_M51=<hex> the M51 word for the run, MGS2_M51_CYCLE=<hex>,<hex>,... a word for each turn of
++   MGS2_OPT_CYCLE's schedule (as MGS2_OPT2_CYCLE; turns past the list: MGS2_M51).  Bits (ge/gelive.h): 1 texture by record, 2 cooked state,
++   4 held call from the stub.  A frame takes the word of its begin's vblank (the ME's in the hook's begin bits 25-28, ge/xme.c) */
++static int m51_at(long vb)
++{
++  static int init, ncyc, ncfg = 7; static uint32_t def, cyc[128]; static long from = -1, n = 1;
++  if (!init) { const char *e; init = 1;
++    if ((e = mgs2_getenv("MGS2_M51"))) def = (uint32_t)strtoul(e, 0, 16);
++    if ((e = mgs2_getenv("MGS2_OPT_CYCLE"))) { int k = 0;
++      if (sscanf(e, "%ld:%ld%n", &from, &n, &k) != 2 || n <= 0) from = -1;
++      else if (e[k] == ':') { char *p = (char *)e + k; ncfg = 0; while ((*p == ':' || *p == ',') && ncfg < 128) { (void)strtoul(p + 1, &p, 16); ncfg++; } if (!ncfg) from = -1; } }
++    if ((e = mgs2_getenv("MGS2_M51_CYCLE"))) { char *p = (char *)e; while (ncyc < 128 && *p) { cyc[ncyc++] = (uint32_t)strtoul(p, &p, 16); if (*p != ',') break; p++; } }
++    fprintf(stderr, "m51: gl51 MGS2_M51 %x, MGS2_M51_CYCLE %s (bits: 1 texture by record, 2 cooked state, 4 held call)\n", (unsigned)def,
++            mgs2_getenv("MGS2_M51_CYCLE") ? mgs2_getenv("MGS2_M51_CYCLE") : "none"); }
++  if (from < 0 || vb <= from) return (int)(def & 15);
++  const int i = (int)(((vb - from - 1) / n) % ncfg);
++  return (int)((i < ncyc ? cyc[i] : def) & 15);
++}
+ static int cull_set, cull_all, cull_ncyc, cull_chk; static long cull_from, cull_turn = 1; static uint8_t cull_cyc[32];
+ static int rt_nat_cull_at(long vb)
+ {
+@@ -662,7 +680,7 @@
+       glf.h.c4x = (g_opt2 & OPT2_C4X) != 0;      /* sb15 4x: the effect strips from their clip positions */
+       glf.h.cull = rt_nat_cull_at(vb);           /* cull study */
+       glf.bd = bd_cur = rt_bound_at(vb, 0); gl_ft.all = (bd_cur & (BD_SORT | BD_RAIN)) != 0; bd_fr += bd_cur != 0;   /* gl38 */
+-      gl_begin(&glf); gl_now = 1; thin_due = 1;   /* task #149 */
++      gl_begin(&glf); glf.m51 = m51_at(vb); xl_m51 = glf.m51; gl_now = 1; thin_due = 1;   /* task #149; gl51: M51 */
+       if (gl_first_vb < 0) { gl_first_vb = vb; fprintf(stderr, "picture: the first frame begins at vb %ld\n", vb); }
+     }
+   }
+@@ -2616,6 +2634,7 @@
+ static long nat_c0[NC_N], nat_t0n[16]; static uint64_t nat_t0t, nat_w0[2];
+ static uint32_t ns_cha[NS_CH]; static int ns_chn; static long ns_ch_lists, ns_ch_unl, ns_ch_in;
+ static long ng6_n0[NG6_N], r50_n0[6];   /* gl50: the np6 cook's and lever R's counts at the turn's start */
++static long m51_n0[GM51_N], m51_a0[4];   /* gl51: M51's counts at the turn's start (ge/gelive.h GlFrame.m51_n) */
+ static NatSplit ns_s0; static long ns_fst0, ns_nf0[8], ns_km0[4], ns_l0[3], ns_nh0[3]; static uint64_t ns_rec0, ns_wk0, ns_b0, ns_q0, ns_nb0;   /* gl34: the counts at the turn's start */
+ static const char *const ns_name[NS_PN] = { "walk and pointers", "register", "A+D packet", "call's rest", "host call and GS state", "transform", "positions",
+   "cut test", "attributes", "texture", "strips", "GE transform and batch data", "depth range", "into the frame", "way back", "drawn areas", "walk's end",
+@@ -2648,6 +2667,7 @@
+   tm_l0 = mq->t_k[XME_T_LIST]; tm_rec0 = mq->n_rec; tm_hk0 = mq->n_hook; tm_ls0 = mq->n_list; tm_gl0 = mq->n_gxl; tm_gc0 = mq->n_gxc;
+   for (int k = 0; k < 12; k++) f1_n0[k] = xl_f1_n[k];
+   for (int k = 0; k < NG6_N; k++) ng6_n0[k] = xc_nge6_n[k]; for (int k = 0; k < 6; k++) r50_n0[k] = xmp.r50_n[k];   /* gl50 */
++  for (int k = 0; k < GM51_N; k++) m51_n0[k] = glf.m51_n[k]; for (int k = 0; k < 4; k++) m51_a0[k] = xl_m51_n[k];   /* gl51 */
+   ns_s0 = g_ns; ns_fst0 = g_nat_fst; for (int k = 0; k < 8; k++) ns_nf0[k] = xl_nf_n[k]; for (int k = 0; k < 4; k++) ns_km0[k] = vc_km_n[k];   /* gl34 */
+   for (int k = 0; k < 3; k++) ns_nh0[k] = lw_nh_n[k];
+   ns_wk0 = mq->t_k[XE_WALK]; ns_rec0 = mq->t_k[XE_REC]; ns_b0 = xmc.bytes; ns_q0 = xmc.nat_qw; ns_nb0 = mq->n_natb; ns_l0[0] = ns_ch_lists; ns_l0[1] = ns_ch_unl; ns_l0[2] = ns_ch_in;
+@@ -2779,6 +2799,14 @@
+     fprintf(stderr, "lever r vb %ld-%ld me turn R %d (gl50; 1: chain 10's items whose VU writes a later item of their half writes again are "
+             "passed): runs %ld, their items %ld, items passed %ld, STROW tags in runs %ld, runs with none passed %ld, items out of form %ld\n",
+             vb0, vb, (g_opt2 & OPT2_R50) != 0, d[0], d[1], d[2], d[3], d[4], d[5]); }
++  { long d[GM51_N], a[2], any = 0; for (int k = 0; k < GM51_N; k++) { d[k] = glf.m51_n[k] - m51_n0[k]; any |= d[k]; }   /* gl51 (ge/gelive.c gl_tex) */
++    for (int k = 0; k < 2; k++) { a[k] = xl_m51_n[k] - m51_a0[k]; any |= a[k]; }   /* gl51 bit 2 (ge/xlate.c kick_ad) */
++    if (any || m51_at(vb0 + 1))
++      fprintf(stderr, "m51 vb %ld-%ld turn word %x me %d (gl51; 1 texture by record, 2 cooked state, 4 held call): tex look-ups %ld, answered %ld, "
++              "recorded %ld, not in the table %ld, stale: mode %ld, generation %ld, entries %ld, CLUT rows %ld, CLUT id %ld; A+D packets in line "
++              "%ld, the generic way %ld\n", vb0, vb,
++              (unsigned)m51_at(vb0 + 1), me, d[GM51_ASK], d[GM51_HIT], d[GM51_REC], d[GM51_MISS], d[GM51_SW], d[GM51_GEN], d[GM51_ENT],
++              d[GM51_ROW], d[GM51_PID], a[0], a[1]); }
+   if (me && mq->ns_on) {   /* gl34 (ge/natsplit.h): the ME's time inside the native path, and the walks' time by chain */
+     const NatSplit *s = &g_ns; long n = s->n - ns_s0.n, seen = s->seen - ns_s0.seen, cn = s->cal_n - ns_s0.cal_n; double us = (double)mq_tdiv / 1000.0, sum = 0;
+     double nat = (double)(xmp.nat_t - nat_t0t) / mq_tdiv;
+@@ -3071,7 +3099,7 @@
+     if (nge_kg && !nge_gst && vb >= nge_grow_vb()) { nge_gst = 1; nge_gfin = ge_fin_n; nge_gvb0 = vb;   /* step 2: frames from this one with the smaller arena */
+       fprintf(stderr, "picture: step 2: vb %ld: frames begin with the smaller arena (%u KB); the GE's finishes %u\n", vb,
+               (unsigned)((GL_PSP_ARENA - nge_kg) >> 10), (unsigned)ge_fin_n); }
+-    e.h.begin = 1 | rt_nat_cull_at(vb) << 8 | (bd_cur & 0xff) << 16 | (nge_gst ? 1u << 24 : 0u);   /* (step 2: BD_NATIVE the main CPU's) */ e.h.opt = g_opt; e.h.opt2 = g_opt2; gl_now = 1; thin_due = 1; mq_c4 = (g_opt2 & OPT2_C4) != 0;
++    e.h.begin = 1 | rt_nat_cull_at(vb) << 8 | (bd_cur & 0xff) << 16 | (nge_gst ? 1u << 24 : 0u) | (uint32_t)m51_at(vb) << 25;   /* (step 2: BD_NATIVE the main CPU's; gl51: M51) */ e.h.opt = g_opt; e.h.opt2 = g_opt2; gl_now = 1; thin_due = 1; mq_c4 = (g_opt2 & OPT2_C4) != 0;
+     if (gl_first_vb < 0) { gl_first_vb = vb; fprintf(stderr, "picture: the first frame begins at vb %ld\n", vb); } }
+   mq_post(&e);
+   if (nge_gst == 1 && nge_gok && ge_fin_n - nge_gfin >= 3) { nge_gst = 2; nge_grow(nge_p6b[0] ? nge_p6b : 0, vb);

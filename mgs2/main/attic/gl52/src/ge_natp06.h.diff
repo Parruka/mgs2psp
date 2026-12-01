@@ -1,0 +1,31 @@
+--- t52/ge/natp06.h	2026-11-24 00:00:53.998452153 +0000
++++ t53/ge/natp06.h	2026-12-01 00:21:49.166877726 +0000
+@@ -91,4 +91,28 @@
+   (void)nq;
+   return NATP_FED;
+ }
++/* gl52 N52 (ge/xlate.h xl_n52_group; attic/gl52/state.md 1): the group drawn natively, its data pointers as nat_p06_group makes them (the
++   same NATP_PTR calls in the same order); a group xl_n52_group does not take ends the run (xl_n52_end) and goes today's way */
++static inline __attribute__((always_inline)) int nat_n52_group(const NatP6 *g)
++{
++  const uint32_t *dp[10]; const int q0 = (g->flags & NP6G_FULL) != 0, nr = 9 + q0; int j;
++  for (j = 0; j < 6; j++) if (g->n[j] > 128u) return NATP_BAD_CNT;
++  if (g->n[2] > 64u || g->n[3] > 64u || g->n[4] > 64u) return NATP_BAD_CNT;
++  if (q0 && !(dp[0] = NATP_PTR(g->blk & 0xfffffff0u, 24u))) return NATP_BAD_PTR;
++  for (j = 0; j < 3; j++) { dp[q0 + j] = 0; if (g->mat[j] && !(dp[q0 + j] = NATP_PTR(g->mat[j] & 0xfffffff0u, 8u))) return NATP_BAD_PTR; }
++  for (j = 0; j < 6; j++) { dp[q0 + 3 + j] = 0; if (g->s[j] && g->n[j] && !(dp[q0 + 3 + j] = NATP_PTR(g->s[j] & 0xfffffff0u, (uint32_t)g->n[j]))) return NATP_BAD_PTR; }
++  if (xl_n52_group(g, dp)) return NATP_CORE;
++  xl_n52_end();
++  uint32_t w[4 * 16];
++  (void)np6_words(g, w);
++  if (xl_lane_p06(w, g->key, q0, dp)) return NATP_CORE;
++  for (j = 0; j < nr; j++) {
++    NATP_SPAN(w + 4 * j + 2, 2, g->key + 16u * (uint32_t)j + 8u);
++    if (dp[j]) NATP_SPAN(dp[j], 4u * (w[4 * j] & 0xffffu), w[4 * j + 1] & 0xfffffff0u);
++  }
++  NATP_SPAN(w + 4 * nr + 2, 2, g->key + 16u * (uint32_t)nr + 8u);
++  NATP_SPAN(w + 4 * (nr + 1), 4, g->key + 16u * (uint32_t)(nr + 1));
++  NATP_SPAN(w + 4 * (nr + 2), 4, g->key + 16u * (uint32_t)(nr + 2));
++  return NATP_FED;
++}
+ #endif

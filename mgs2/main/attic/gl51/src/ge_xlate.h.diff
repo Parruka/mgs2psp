@@ -1,0 +1,14 @@
+--- t50/ge/xlate.h	2026-11-30 13:55:00.616181205 +0000
++++ t52/ge/xlate.h	2026-11-30 21:48:50.604790337 +0000
+@@ -159,6 +159,11 @@
+    register the drawn areas read.  xl_nk_n: [0] drawn areas replayed, [1] checked, [2] differing; [3] textures replayed, [4] checked,
+    [5] differing, [6] records made; [7] gu_clut_load calls not made, [8] PRIM writes in line */
+ extern int xl_keep_bits, xl_keep_nf, xl_keep_chk; extern uint32_t xl_gs_gen; extern long xl_nk_n[16];
++/* gl51 M51 (attic/gl51/state.md 7): xl_m51 the picture's MGS2_M51 bits (the host sets it with GlFrame.m51); bit 2: a lane call's A+D
++   packets of one A+D GIF tag decoded in line (xlate.c kick_ad).  xl_m51chk (x86 twin): bit 2's check mode.  xl_m51_n: [0] packets in
++   line, [1] packets the generic way (bit 2 on), [2] checked, [3] differing; [4] packets with PRE (in line or checked); the generic way
++   because [5] NREG / descriptor, [6] EOP / FLG / NLOOP, [7] the path inside a packet */
++extern int xl_m51, xl_m51chk; extern long xl_m51_n[8];
+ /* gl36, the reuse of a run's translation from the last picture (attic/gl36/reuse_design.txt section 4).  A run: the native groups a walk
+    hands the translator in one go (ge/xlme.c lw_nat, boot/nat_x86.c nat_walk).  The host gives a table (xl_nr_table: cap entries of 64 B,
+    one per group index of a picture's array; chk 1: the check mode, MGS2_NAT_RCHK).  The walk calls xl_nr_begin with the run's records

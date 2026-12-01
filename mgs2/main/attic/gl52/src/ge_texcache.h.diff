@@ -1,0 +1,10 @@
+--- t52/ge/texcache.h	2026-11-30 21:30:08.370569038 +0000
++++ t53/ge/texcache.h	2026-12-01 00:21:33.363424509 +0000
+@@ -80,6 +80,7 @@
+ int tk_m51_rec(TkCache *c, const TkTex *o, uint64_t t0, uint32_t gen0, TkM51 *K);
+ int tk_m51_ok(TkCache *c, const TkM51 *K, uint64_t t0, int *why);
+ void tk_m51_again(TkCache *c, const TkM51 *K);
++int tk_n52_ok(TkCache *c, const TkM51 *K);   /* gl52 N52 (gelive.c gl_tex52): tk_m51_ok without the CLUT rows (the pass loaded them itself) */
+ int tk_m51_ma(const TkCache *c, int i);
+ /* sb10, Stage C step 1 T1 (stagec_notes.md 1.3): tk_get_um's front, 32 entries keyed by TEX0 & 0x3ffffffff, CLAMP and TEXA, valid while no
+    block of the map has changed: a look-up the memo answered before goes straight to its entries, skipping G's hash look-up, the pages'

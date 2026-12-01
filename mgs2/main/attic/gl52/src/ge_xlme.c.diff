@@ -1,0 +1,41 @@
+--- t52/ge/xlme.c	2026-11-30 20:51:54.916890183 +0000
++++ t53/ge/xlme.c	2026-12-01 00:22:07.158994061 +0000
+@@ -395,17 +395,20 @@
+   const NatP6 *g = x->np6_g[b]; const int n = x->np6_n[b]; int i = *cur;
+   if (i >= n || LW_K6(g[i]) > lim) return;
+   const int ns = x->ns_on && x->nat_clk;   /* gl50 (ge/natsplit.h NS_B6W): one np6 group in about NS_P_EVERY timed by stage */
++  const int n52 = (xl_m51 & 8) != 0;   /* gl52 N52 (ge/xlate.h xl_n52_group): the run ends with the call (xl_n52_end) */
+   do {
+     const int ps = ns && --g_ns.p6cd <= 0;
+     if (ps) { g_ns.clk = g_ns.pclk = x->nat_clk; g_ns.tbo = NS_B6W; g_ns.last = ME_CALLP(x->nat_clk)(); }
+     const int p51 = P51_ON(); if (p51) p51_begin();   /* gl51 probe (x86) */
+-    nge_walk6r(x->np6_r[b], i); const int rc = nat_p06_group(&g[i]); nge_walk6_end();
++    nge_walk6r(x->np6_r[b], i); const int rc = n52 ? nat_n52_group(&g[i]) : nat_p06_group(&g[i]); nge_walk6_end();   /* (gl52 N52) */
+     if (p51) p51_end(1, &g[i]);
+     if (ps) { NS_MARK(NS_END); g_ns.p6n++; g_ns.p6cd = NS_P_EVERY - 3 + (int)((g_ns.p6n * 3) & 7); g_ns.clk = 0; g_ns.tbo = 0; }
+     if (ns) g_ns.p6seen++;
+     if (rc == NATP_CORE) x->np6_core++; else if (rc == NATP_FED) x->np6_fed++; else x->np6_bad++;
+     i++;
+   } while (i < n && LW_K6(g[i]) <= lim);
++  if (n52) { uint32_t c0 = 0; if (ns) c0 = ME_CALLP(x->nat_clk)();
++    xl_n52_end(); if (ns) { g_ns.n52e += (uint32_t)(ME_CALLP(x->nat_clk)() - c0); g_ns.n52en++; } }   /* (gl52: the run's end, timed apart) */
+   x->np6_runs++; *cur = i;
+ }
+ static void lw_nat_end(XmPic *x, int b, int cur, int pcur, int plan)   /* the walk ends: a planned transfer's groups the tags did not reach, drawn now */
+@@ -895,7 +898,15 @@
+ void xm_on_pass(void *ctx, const XlCall *c, int pass) { xm_pass((XmPic *)ctx, c, pass); }
+ void xm_on_flush(void *ctx) { xm_flush((XmPic *)ctx); }
+ void xm_on_prim(void *ctx, const GfGs *g, const GfDraw *d, const GfVtx *const *v, int n) { xm_prim((XmPic *)ctx, g, d, v, n); }
+-void xm_install(XmPic *p) { xl_on_call(xm_on_call, p); xl_on_pass(xm_on_pass, p); xl_on_flush(xm_on_flush, p); xl_on_prim(xm_on_prim, p); }
++/* gl52 N52 (ge/xlate.h XlN52Fn): the frame's part of a native people group, as xm_call / xm_pass give a call to it (p->now) */
++static int xm_on_n52(void *ctx, int op, const XlCall *c, XlN52 *o)
++{
++  XmPic *p = ctx;
++  if (op == XL_N52_PRE) return p->now ? gl_n52(p->glf, op, c, o) : 2;
++  if (op == XL_N52_HOLD) { p->calls++; if (o->hr == 1) (void)gl_n52(p->glf, op, c, o); return 1; }
++  return gl_n52(p->glf, op, c, o);
++}
++void xm_install(XmPic *p) { xl_on_call(xm_on_call, p); xl_on_pass(xm_on_pass, p); xl_on_flush(xm_on_flush, p); xl_on_prim(xm_on_prim, p); xl_on_n52(xm_on_n52, p); }
+ /* task #180: the GS map's n bytes at RAM key k (k + n within RAM) through a transfer's copy: in the copy, in RAM, or the pieces put
+    together in one of four buffers (the map reads each at once) */
+ const uint8_t *xv_ram(XmView *v, uint32_t k, uint32_t n)

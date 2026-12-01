@@ -1,0 +1,12 @@
+--- t52/ge/xconv.h	2026-11-23 23:03:33.163052974 +0000
++++ t53/ge/xconv.h	2026-12-01 00:19:51.307285276 +0000
+@@ -223,6 +223,9 @@
+    xc_c7_snap the slots copied into the log, xc_c7_put the slots placed in the scratch memory, xc_c7_rb the calls rebuilt (vc_p07_rec -8) */
+ extern int xc_c7_chk; extern long xc_c7_n, xc_c7_diff, xc_c7_held, xc_c7_snap, xc_c7_put, xc_c7_rb;
+ void xc_hold(const XlCall *c, const XcHost *h, XcHeld *r);   /* the call's work before the converter, and its record */
++int xc_n52_test(const XlCall *c, const uint32_t *h, int c2, uint32_t *bound, int *npd);   /* gl52 N52 (xconv.c) */
++void xc_n52_hold(const XlCall *c, uint32_t hy, XcHeld *r, int *skin, int *p3);
++int xc_n52_pass(const XlCall *c, int pass, XcHeld *r);
+ int xc_hold_pass(const XlCall *c, int pass, const XcHost *h, XcHeld *r);   /* a pass of the held call r: 1 drawn (its record kept), 0 not */
+ /* at the transfer's end, the held calls in their order: xc_held_run as xc_call (1: the batch in *b, its data blob[0..*size), which the
+    host places as gl_call does; anything else is a fault: the host counts it), then xc_held_pass(r, k, ...) for each drawn pass k < r->np
