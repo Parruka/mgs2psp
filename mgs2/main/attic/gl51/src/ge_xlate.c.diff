@@ -1,0 +1,149 @@
+--- t50/ge/xlate.c	2026-11-30 13:55:00.615497486 +0000
++++ t52/ge/xlate.c	2026-11-30 22:30:36.655778742 +0000
+@@ -19,6 +19,12 @@
+ #include "natsplit.h"   /* gl34: NS_MARK */
+ 
+ static XlStats St;
++#ifndef __psp__
++/* gl51 memo probe (x86 twin only, ge/xlme.c xm_p51_*): while xl_p51_in, the A+D words a group kicks (path 1 quadwords, or the fast ship
++   path's material words) mixed into xl_p51_ad, and the call's T.  Reads only */
++int xl_p51_in; uint64_t xl_p51_ad; uint32_t xl_p51_top; long xl_p51_nad;
++#define P51_MIX(h, w) ((h) = ((h) ^ (uint64_t)(w)) * 0x100000001b3ull)
++#endif
+ #ifdef XL_CENSUS
+ #define XC(x) x
+ #else
+@@ -31,9 +37,15 @@
+ 
+ /* ---- GS registers (A+D numbering) and the GIF ---- */
+ static uint64_t gr[256];
++#ifndef __psp__
++static int m51_rec, m51_nr; static uint32_t m51_r[64]; static uint64_t m51_v[64];   /* gl51 M51 bit 2's check mode (kick_ad) */
++#endif
+ static void gs_write(int r, uint64_t v)
+ {
+   r &= 0xff;
++#ifndef __psp__
++  if (m51_rec && m51_nr < 64) { m51_r[m51_nr] = (uint32_t)r; m51_v[m51_nr++] = v; } else if (m51_rec) m51_nr++;
++#endif
+   if (r == 0x16 || r == 0x17) { const uint64_t M = 0xFFFFFFE003F00000ull; gr[r - 0x10] = (gr[r - 0x10] & ~M) | (v & M); }   /* TEX2: TEX0's CLUT fields */
+   gr[r] = v;
+ }
+@@ -44,6 +56,9 @@
+ {
+   Gif *g = &G[path];
+   xl_gs_gen++;   /* gl35 */
++#ifndef __psp__
++  if (xl_p51_in && path == 1) { for (int i_ = 0; i_ < 4; i_++) P51_MIX(xl_p51_ad, q[i_]); xl_p51_nad++; }   /* gl51 probe */
++#endif
+   uint64_t lo = q[0] | (uint64_t)q[1] << 32, hi = q[2] | (uint64_t)q[3] << 32;
+   F.path = path; XC(St.gq[path]++);
+   if (!g->nloop) {
+@@ -392,6 +407,54 @@
+   for (int k = 0; k < 1024; k++) if (gif_qw(1, vmq(qa + k), 0)) return 1;
+   memset(&G[1], 0, sizeof G[1]); return 0;
+ }
++/* gl51 M51 bit 2 (xlate.h xl_m51; attic/gl51/state.md 7): a lane call's A+D packet (a native group's: XlCall.rec) when it is one PACKED
++   GIF tag with EOP whose register descriptors are all A+D (0xe) or NOP (0xf), NLOOP x NREG 1 .. 64 quadwords (PRE: PRIM from the tag
++   as gif_qw writes it), with path 1 between packets: each A+D quadword's register
++   write in gif_qw's order (gf_packed 0xe = gf_reg, then gs_write, with xl_gs_gen and the counts as gif_qw moves them), then the path's
++   end state as gif_qw leaves it.  The same calls with the same values as kick_vm makes, without the GIF state machine.  Returns 0 (nothing
++   done: the caller takes kick_vm) for any other packet.  Check mode (xl_m51chk, x86 twin): kick_vm runs and gs_write's (register,
++   value) pairs, the path's end state and the generation are compared with what this path would have done (xl_m51_n) */
++int xl_m51, xl_m51chk; long xl_m51_n[8];
++static __attribute__((noinline)) int kick_ad(uint32_t qa)   /* noinline: kick_vm keeps gl50's two call sites (call, passes) */
++{
++  const uint32_t *t = vmq(qa); const uint64_t lo = t[0] | (uint64_t)t[1] << 32, hi = t[2] | (uint64_t)t[3] << 32;
++  const uint32_t nl = (uint32_t)(lo & 0x7fff), nr = (lo >> 60 & 15) ? (uint32_t)(lo >> 60 & 15) : 16, n = nl * nr; const int pre = (int)(lo >> 46 & 1);
++  uint32_t ad = 0;   /* bit j: descriptor j is A+D (else NOP) */
++  int ok = 1; for (uint32_t j = 0; j < nr; j++) { const uint32_t d = (uint32_t)(hi >> (4 * j) & 15); if (d == 0xe) ad |= 1u << j; else if (d != 0xf) ok = 0; }
++  if (G[1].nloop || !(lo >> 15 & 1) || (lo >> 58 & 3) || !ok || !nl || n > 64) { xl_m51_n[1]++;
++    xl_m51_n[G[1].nloop ? 7 : !ok ? 5 : 6]++; return 0; }
++#ifndef __psp__
++  if (xl_p51_in) { xl_m51_n[1]++; return 0; }   /* (the gl51 probe reads gif_qw's quadwords) */
++  if (xl_m51chk) {   /* the check mode: kick_vm, its writes recorded by gs_write, against this path's */
++    uint32_t g0 = xl_gs_gen; long t0 = St.gif_tags[1]; m51_nr = 0; m51_rec = 1;
++    const int kv = kick_vm(qa); m51_rec = 0;
++    int w = pre, bad = !kv || xl_gs_gen - g0 != n + 1 || St.gif_tags[1] - t0 != 1 || G[1].nloop || G[1].eop != 1 || G[1].flg
++              || G[1].nreg != (int)nr || G[1].regs != hi || G[1].ri || (pre && (m51_r[0] != 0 || m51_v[0] != (lo >> 47 & 0x7ff)));
++    for (uint32_t k = 0; !bad && k < n; k++) { if (!(ad >> (k % nr) & 1)) continue;
++      const uint32_t *q = vmq(qa + 1 + k);
++      bad = w >= 64 || m51_r[w] != (q[2] & 0xff) || m51_v[w] != (q[0] | (uint64_t)q[1] << 32); w++; }
++    if (m51_nr != w) bad = 1;
++    xl_m51_n[2]++; if (bad) xl_m51_n[3]++; if (pre) xl_m51_n[4]++;
++    return kv ? 1 : -1;
++  }
++#endif
++  xl_gs_gen++; F.path = 1; XC(St.gq[1]++);   /* the tag (PRE: PRIM from it, as gif_qw) */
++  if (pre) { gs_write(0x00, lo >> 47 & 0x7ff); gf_reg(&F, 0x00, lo >> 47 & 0x7ff); xl_m51_n[4]++; }
++  St.gif_tags[1]++; ME_BEAT();
++  for (uint32_t k = 0, j = 0; k < n; k++) {
++    xl_gs_gen++; XC(St.gq[1]++);
++    if (ad >> j & 1) { const uint32_t *q = vmq(qa + 1 + k); const int r = (int)(q[2] & 0xff); const uint64_t v = q[0] | (uint64_t)q[1] << 32;
++      gf_reg(&F, r, v); gs_write(r, v); }
++    else (void)vmq(qa + 1 + k);   /* a NOP: gif_qw reads it (vmq decodes a pending quadword) */
++    if (++j == nr) j = 0;
++  }
++  Gif *g = &G[1]; g->nloop = 0; g->eop = 1; g->flg = 0; g->nreg = (int)nr; g->regs = hi; g->ri = 0;
++  xl_m51_n[0]++;
++  return 1;
++}
++static inline int kick_m51(uint32_t qa, int rec)   /* one kick_vm call: GCC inlines it as in gl50 */
++{ if ((xl_m51 & 2) && rec) { const int k = kick_ad(qa); if (k) return k > 0; }
++  return kick_vm(qa); }
+ /* entry names: the guest address the micro code was uploaded from.  P04 entry X is 0x1983e0 + X + 8 * (X >> 11) (one 8-byte MPG
+    command per 2 KB chunk); P06 is uploaded from 0x19fe08, P07 from 0x1a31e0, P09 from 0x1a8148, P01 from 0x194478, the stage program
+    from 0x201f78 */
+@@ -450,7 +513,7 @@
+   static const struct { uint32_t bits; int off; } P[2] = { { 0x10, 0xf0 }, { 0x700, 0xf8 } };
+   uint32_t y = kind == 2 ? vmq(c->top)[3] : vmq(c->top + 0x14)[1];
+   for (int k = 0; k < 2; k++) if (y & P[k].bits) {
+-    St.ad_kicks++; if (!kick_vm((c->top + P[k].off) & 0x3ff)) St.ad_bad++;
++    St.ad_kicks++; if (!kick_m51((c->top + P[k].off) & 0x3ff, c->rec != 0)) St.ad_bad++;   /* gl51 M51 bit 2 */
+     if (pass_fn) ME_CALLP(pass_fn)(pass_ctx, c, k + 2);
+   }
+ }
+@@ -469,6 +532,9 @@
+   XlCall c; memset(&c, 0, sizeof c);
+   xl_gs_gen++;   /* gl35 */
+   c.pc = pc; c.cont = cont; c.top = V.tops; c.itop = V.itops; c.src = usrc; usrc = 0;
++#ifndef __psp__
++  xl_p51_top = c.top;   /* gl51 probe */
++#endif
+   if (V.dbf) { V.dbf = 0; V.tops = V.base; } else { V.dbf = 1; V.tops = V.base + V.ofst; }
+   if (cont) { const XlRule *p = rule_of(last_entry); c.entry = p ? p->cont : 0; }
+   else c.entry = last_entry = VPsrc[pc & 2047];
+@@ -481,7 +547,7 @@
+   XC(if (i < 64) St.ent_uq[i] += St.uq_open; St.uq_open = 0);
+   if (r && r->ad >= 0) {
+     c.ad_qa = (r->ad + (r->ad_abs ? 0 : c.top)) & 0x3ff; St.ad_kicks++;
+-    if (!kick_vm(c.ad_qa)) St.ad_bad++;
++    if (!kick_m51(c.ad_qa, rec != 0)) St.ad_bad++;   /* gl51 M51 bit 2 */
+     c.ad = 1;
+   }
+   NS_MARK(NS_AD);
+@@ -927,6 +993,9 @@
+   if (ud_n + 3 > UD_N || (rc_dirty && rc_n == RC_N)) { xl_nf_n[6]++; return 0; }
+   if (G[1].nloop) { xl_nf_n[7]++; return 0; }
+   xl_nf_n[0]++;
++#ifndef __psp__
++  if (xl_p51_in) { for (uint32_t i_ = 0; i_ < 4 * (1 + nl); i_++) P51_MIX(xl_p51_ad, mat[i_]); xl_p51_nad += 1 + nl; xl_p51_top = T; }   /* gl51 probe */
++#endif
+   static XlRec R H39;
+   const int kp = g->keep; xl_keep_bits = kp;   /* gl35 */
+   /* gl36 (xl_nr_*): the group's reuse bits in a replayed run (XR_SKIP outside the S set, XR_BOX with a kept box), or its notes in a
+@@ -1182,6 +1251,14 @@
+ void xl_flush(void) { vm_all(); if (flush_fn) ME_CALLP(flush_fn)(flush_ctx); lo_all(); xl_vm_wgen++; }   /* (sb10 T2: the game's data may change after the transfer) */
+ void xl_vm_sync(void) { vm_all(); }
+ const uint32_t *xl_vm_q(uint32_t qa) { return vmq(qa); }
++#ifndef __psp__
++const uint32_t *xl_vm_peek(uint32_t qa)   /* gl51 probe: quadword qa as vmq gives it, without decoding it in place (reads only) */
++{
++  static uint32_t t[4]; qa &= 1023;
++  if (!own[qa]) return (const uint32_t *)(VM + (qa << 4));
++  const Ud *d = &UD[own[qa] - 1]; ud_vec(d, ud_k(d, qa), t); return t;
++}
++#endif
+ void xl_vm_logical(uint8_t *out)
+ {
+   memcpy(out, VM, sizeof VM);

@@ -1,0 +1,116 @@
+--- t52/ge/gelive.c	2026-11-30 23:02:08.923277000 +0000
++++ t53/ge/gelive.c	2026-12-01 00:29:57.412037258 +0000
+@@ -187,6 +187,62 @@
+   if (f->memo_on) { f->memo.t0 = t0; f->memo.cl = cl; f->memo.texa = texa; f->memo.gen = gen; f->memo.ti = i; f->memo.xt = *xt; f->memo.valid = 1; }
+   return i;
+ }
++/* gl52 N52 (gelive.h GlN52; ge/xlate.h xl_n52_group): gl_tex for a native people group's pass while CLUT loads may wait (xlate.c
++   xl_n52_clut): the memo in today's count of loads (gen_of + xl_n52_gofs); the picture's answer by record when the cache's record holds
++   (tk_n52_ok when both the record and this look-up read the rows of the buffer's last load with their CLUT fields, xl_n52_cov; else
++   tk_m51_ok with the rows, after the waiting loads); else the waiting loads made and gl_tex's look-up, recorded (gl51's tk_m51_rec) */
++static __attribute__((noinline)) int gl_tex52(GlFrame *f, const uint64_t *gr, int ctxt, XcTex *xt, int cov)
++{
++  uint64_t t0 = gr[0x06 + ctxt], cl = gr[0x08 + ctxt], texa = gr[0x3b];
++  int psm = (int)(t0 >> 20 & 63); uint32_t tbp = (uint32_t)(t0 & 0x3fff), fbp = (uint32_t)(gr[0x4c + ctxt] & 0x1ff) * 32;
++  f->n.tex_asks++;
++  memset(xt, 0, sizeof *xt); xt->index = -1;
++  if (psm == GS_CT32 || psm == GS_CT24) {
++    if (tbp != 0 && tbp != 0x1000) { f->n.tex_unsup++; return -1; }
++    GerTex t; memset(&t, 0, sizeof t); t.kind = 2; t.psm = tbp != fbp; t.tw = t.th = 512; t.bw = 512; t.rows = 272;
++    int i = add_tex(f, 0xfb00000000000000ull | t.psm, &t, 0, 0, 0, 0, 0);
++    if (i < 0) return -1;
++    f->n.tex_fb++;
++    xt->index = i; xt->kind = 2; xt->tw = xt->th = 512; xt->minalpha = 0;
++    return i;
++  }
++  long gen = f->memo_on ? gen_of(f->map) + xl_n52_gofs : 0;
++  if (f->memo_on && f->memo.valid && f->memo.t0 == t0 && f->memo.cl == cl && f->memo.texa == texa && f->memo.gen == gen) {
++    f->n.tex_memo++; xl_n52_n[N52_TMEMO]++; *xt = f->memo.xt; return f->memo.ti; }
++  const uint64_t tc = (t0 >> 55 & 1) ? gr[0x1c] & 0x3fffff : 0;
++  GlN52 *e = f->n52t ? &f->n52t[((uint32_t)t0 * 0x9e3779b1u ^ (uint32_t)(t0 >> 32) * 0x85ebca77u ^ (uint32_t)cl * 0xc2b2ae3du ^ (uint32_t)(cl >> 32)
++                                  ^ (uint32_t)texa ^ (uint32_t)tc * 0x27d4eb2fu) >> 24 & (GL_N52_N - 1)] : 0;
++  int why = 0;
++  if (e && e->pic == f->pic && e->t0 == t0 && e->cl == cl && e->texa == texa && e->tc == tc
++      && (cov && e->cov ? tk_n52_ok(f->tk, &e->k) : (xl_n52_clut(), tk_m51_ok(f->tk, &e->k, t0, &why)))) {   /* (the rows: as gl51's) */
++    tk_m51_again(f->tk, &e->k); xl_n52_n[cov && e->cov ? N52_THIT : N52_THITR]++;
++    const int i = e->ti;
++    xt->index = i; xt->kind = 1; xt->tw = e->tw; xt->th = e->th; xt->u0 = e->u0; xt->v0 = e->v0; xt->minalpha = e->k.ok == 1 ? tk_m51_ma(f->tk, e->k.i) : e->ma;
++    if (f->memo_on) { f->memo.t0 = t0; f->memo.cl = cl; f->memo.texa = texa; f->memo.gen = gen; f->memo.ti = i; f->memo.xt = *xt; f->memo.valid = 1; }
++    return i;
++  }
++  xl_n52_clut(); xl_n52_n[N52_TLOOK]++;   /* the CLUT buffer as today's path has it now (gen in today's count does not move) */
++  const uint32_t mgen = tk_m51_gen(f->tk);
++  TkTex k; const int kind = tk_get_um(f->tk, gr, ctxt, cl, &k);
++  if (kind != TK_TEX) {
++    if (kind == TK_RT) f->n.tex_rt++; else if (kind == TK_LOST) f->n.tex_lost++; else f->n.tex_unsup++;
++    f->memo.valid = 0; return -1;
++  }
++  uint64_t key = (k.id ^ (k.pal_id * 0xff51afd7ed558ccdull)) & ~0xff00000000000000ull;
++  GerTex t; memset(&t, 0, sizeof t);
++  const TcTex *tt = k.tp; uint32_t size = k.size;
++  t.kind = 1; t.psm = (uint8_t)tt->psm; t.repeat = (uint8_t)tt->repeat; t.minalpha = (uint8_t)k.minalpha;
++  t.tw = (uint16_t)tt->tw; t.th = (uint16_t)tt->th; t.bw = (uint16_t)tt->bw; t.rows = (uint16_t)tt->rows; t.size = size; t.npal = (uint32_t)k.npal;
++  int i = add_tex(f, key, &t, tt->u0, tt->v0, k.data, k.pal, size);
++  if (i < 0) { f->memo.valid = 0; return -1; }
++  xt->index = i; xt->kind = 1; xt->tw = tt->tw; xt->th = tt->th; xt->u0 = tt->u0; xt->v0 = tt->v0; xt->minalpha = k.minalpha;
++  if (e && tk_m51_rec(f->tk, &k, t0, mgen, &e->k)) {
++    e->t0 = t0; e->cl = cl; e->texa = texa; e->tc = tc; e->pic = f->pic; e->ti = (int16_t)i; e->ma = (uint8_t)k.minalpha; e->cov = (uint8_t)cov;
++    e->tw = (uint16_t)tt->tw; e->th = (uint16_t)tt->th; e->u0 = (int16_t)tt->u0; e->v0 = (int16_t)tt->v0; xl_n52_n[N52_TREC]++;
++  }
++  if (f->memo_on) { f->memo.t0 = t0; f->memo.cl = cl; f->memo.texa = texa; f->memo.gen = gen; f->memo.ti = i; f->memo.xt = *xt; f->memo.valid = 1; }
++  return i;
++}
+ static inline int gl_tex_d(GlFrame *f, const uint64_t *gr, int ctxt, uint32_t fbp, XcTex *xt, const uint64_t *clp)   /* gl51 */
+ { return (f->m51 & M51_TEX) ? gl_tex51(f, gr, ctxt, fbp, xt, clp) : gl_tex(f, gr, ctxt, fbp, xt, clp); }
+ int gl_tex_cb(void *ctx, const uint64_t *gr, int ctxt, XcTex *t)   /* task #149: was static xtex_cb (gelive.h) */
+@@ -217,6 +273,7 @@
+   if (f->held) memset(f->held, 0, GL_HOLD * sizeof *f->held);
+   if (!f->tdata || !f->tpal || !f->tkey || !f->tsize || !f->held) return -1;
+   f->mt = calloc(GL_M51_N, sizeof *f->mt);   /* gl51 M51 bit 1 (none: the lever stays off) */
++  f->n52t = calloc(GL_N52_N, sizeof *f->n52t);   /* gl52 N52 (none: no answers by record) */
+   f->h.tex = gl_tex_cb; f->h.ctx = f; f->h.zk = f->o.zk; f->h.zkf = f->o.zkf; f->h.noidx = 1; f->h.zr = &f->zr;
+   f->h.cut = 1;   /* df0 calls wholly off the scissor are left out (ge/xconv.h XcHost.cut); the host may turn it off */
+   f->h.clipfast = 1;   /* sb3: the effects' clip positions without needless clamps (XcHost.clipfast); the host may turn it off */
+@@ -674,6 +731,42 @@
+   f->n.lit_passes++;
+ }
+ 
++/* gl52 N52 (gelive.h; ge/xlate.h XlN52Fn): XL_N52_PRE gl_call's test for holding the call (no side effect: 1 held, 0 not), XL_N52_HOLD
++   gl_call's hold (xc_hold's work by xc_n52_hold, gl_tex52, xl_n52_img), XL_N52_PASS gl_pass's for a held call, XL_N52_END the memo
++   back in the count of the CLUT loads made */
++int gl_n52(GlFrame *f, int op, const XlCall *c, XlN52 *o)
++{
++  if (op == XL_N52_END) { f->memo.gen -= xl_n52_gofs; return 0; }
++  if (op == XL_N52_PRE) {
++    if ((!gl_conv_entry(c->entry)) || c->cont || !f->stepc || f->memo_check || f->m51chk || (xl_keep_bits & 12)) return 0;
++    if ((f->bd & BD_SORT) && gl_bd_chi == BD_CHI_SORT) return 0;
++    if (f->nheld >= f->hold_max || !xc_n52_test(c, o->hdr, f->h.c2, &o->bound, &o->npd)) return 0;
++    const uint32_t left = gb_left(&f->o), need = (o->bound + 63) & ~63u;
++    if (!(left >= f->pend && left - f->pend >= need && (!f->o.fixed || f->o.nb + 1 + o->npd <= f->o.cap_b))) return 0;
++    o->need = need; return 1;
++  }
++  if (op == XL_N52_HOLD) {
++    f->lit_ok = 0; f->held_cur = -1; f->held_gone = 0; f->n.calls++;
++    XcHeld *r = &f->held[f->nheld]; int sk, p3;
++    xc_n52_hold(c, o->hy, r, &sk, &p3);
++    if (r->d.tme) (void)gl_tex52(f, c->gr, r->d.ctxt, &r->t, xl_n52_cov(o, 1, c->gr, r->d.ctxt));
++    NS_PMARK(NS_P_TEX);
++    xl_n52_img(o, r->img, sk, p3);
++    r->slot = gb_slot(&f->o);
++    f->pend += o->need; f->held_cur = f->nheld++; f->held_n++; f->n.conv++; f->n.lit_calls++;
++    if (g_ns.tbo) { g_ns.ph_i = f->held_cur; g_ns.ph_bank = g_ns.tbo; NS_MARK(NS_P_HOLD); }
++    return 1;
++  }
++  if (f->held_gone) { f->held_late++; return 0; }
++  if (f->held_cur < 0) return 0;
++  XcHeld *r = &f->held[f->held_cur];
++  const int k = xc_n52_pass(c, (int)o->k, r);
++  if (k < 0) { f->n.lit_nopass++; return 0; }
++  if (r->pd[k].tme) (void)gl_tex52(f, c->gr, r->pd[k].ctxt, &r->pt[k], xl_n52_cov(o, (int)o->k, c->gr, r->pd[k].ctxt));
++  r->pslot[k] = gb_slot(&f->o);
++  f->n.lit_passes++;
++  return 1;
++}
+ void gl_flush(GlFrame *f)
+ {
+   if (!f->nheld) return;

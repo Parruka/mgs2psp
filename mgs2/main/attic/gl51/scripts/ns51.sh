@@ -1,0 +1,6 @@
+#!/bin/sh
+# ns51.sh <command...> (gl51; attic/gl51/state.md): runs the command in a private mount namespace in which /home/claude/main/build_gl50/m
+# shows /home/claude/main/build_gl51/m52 (links to /home/claude/t52; a bind mount seen by this command only).  Why (as build_gl49/ns49.sh):
+# GCC's profile id of a static function hashes the source path, and gl50's profile (build_gl50/gcda) was trained from build_gl50/m's paths,
+# so gl51's changed sources compiled from those path strings keep gl50's profile for every function whose code did not change.
+exec unshare -m --propagation private sh -c 'mount --bind /home/claude/main/build_gl51/m52 /home/claude/main/build_gl50/m && cd /home/claude/main/build_gl50/m && exec "$@"' ns51 "$@"

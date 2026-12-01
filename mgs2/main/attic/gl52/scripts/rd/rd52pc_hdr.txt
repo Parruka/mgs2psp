@@ -1,0 +1,9 @@
+# rd52pc.py: read an MGS2 harness gl52 PSP run on the PC.   python -I rd52pc.py <LOGS\gl52 folder>
+# gl52 = gl51 + N52 (MGS2_N52_CYCLE, a digit a turn; bit 8 of the M51 word): the people's np6 groups drawn natively by the ME's walk
+# (the texture by its record, the GE state, matrices and streams handed to today's flush; no VIF/VU registration, no A+D decode, no CLUT
+# load or drawn mark a group; the PS2 state made once at each native run's end).  Proven on the PC twin (game state and every frame's
+# GE list and content equal).  Turns: t65 H m0, t66 H m3, t67 H m0, t68 H N, t69 H m0; t70 DHR m0, t71 DHR N, t72 DHR m0, t73 DHR N3,
+# t74 DHR m0; t75 F m0, t76 F N3, t77 F m0; t78 F m0, t79 DF N3 (m3 = M51 1+2, N = N52, N3 = N52 + M51 1+2; R in t70-t74).
+# New section: N52 (the per-turn counters against the emulator's run, the pairs, the people's ME time a picture with the runs' ends, the
+# STOP LINE lines: the people's ME time at half rate with N52 <= 18.3 ms a picture).  The game's hashes, digests and content are gl50's.
+# rd51pc.py's notes:

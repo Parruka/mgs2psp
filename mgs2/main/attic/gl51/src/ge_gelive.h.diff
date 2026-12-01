@@ -1,0 +1,28 @@
+--- t50/ge/gelive.h	2026-11-22 22:58:50.454935391 +0000
++++ t52/ge/gelive.h	2026-11-30 21:37:15.145176098 +0000
+@@ -24,6 +24,13 @@
+ 
+ #define GL_KEEP_N 128
+ typedef struct { uint64_t t0, cl, texa; TkKeep k; } GlKeep;   /* gl35 */
++/* gl51 M51 bit 1 (attic/gl51/state.md 4, 7; gelive.c gl_tex): the picture's texture answers by the look-up's TEX0, CLAMP and TEXA (the
++   texture record's own words: attic/gl51/design_me_state.md 3), each with the cache's record of what it read (texcache.h TkM51) and the
++   frame's texture index; valid in the picture it was made in (pic) */
++#define GL_M51_N 256
++typedef struct { uint64_t t0, cl, texa; TkM51 k; uint32_t pic; int16_t ti, kind; uint16_t tw, th; int16_t u0, v0; } GlM51;
++enum { M51_TEX = 1, M51_COOK = 2, M51_HELD = 4 };   /* gl51: MGS2_M51's bits (the frame's m51) */
++enum { GM51_ASK, GM51_HIT, GM51_REC, GM51_MISS, GM51_SW, GM51_GEN, GM51_ENT, GM51_ROW, GM51_PID, GM51_CHK, GM51_BAD, GM51_N };   /* GlFrame.m51_n */
+ typedef struct {
+   long frames;
+   long prims, prims_tex, uncertain, path1;    /* front-end primitives: taken (of those textured); left out: an input written by code
+@@ -97,6 +104,11 @@
+   /* gl38 (ge/bound.h): bd the frame's mask (the host sets it before gl_begin; 0: everything drawn); with BD_SORT or BD_RAIN the blocks
+      of the rain's effect owners (fxthin.h FxThin.b, handed in by gl_bd_ranges after the frame's scan) */
+   int bd, bd_n; FxBd bd_r[FX_RANGES];
++  /* gl51 (attic/gl51/state.md 4): at the end, so every field before keeps its place (objects that only read those stay gl50's) */
++  int m51, m51chk;                  /* gl51: MGS2_M51's bits for this picture (the host sets them after gl_begin); m51chk 1 (x86 twin only,
++                                       MGS2_M51_CHK): each lever's check mode: today's path runs and is compared with the lever's answer */
++  uint32_t pic;                     /* gl51: gl_begin's count (GlM51.pic) */
++  GlM51 *mt; long m51_n[GM51_N];    /* gl51 M51 bit 1: GL_M51_N answers (gl_init); counts (GM51_*) */
+ } GlFrame;
+ /* task #149 / #180: this frame's thinned ranges (the host's fx_thin_scan: FX_RANGES at most), the rain's sprite blocks (FX_DROPS at
+    most, as FxThin.d: sorted, joined) and FxThin.keep[3] */

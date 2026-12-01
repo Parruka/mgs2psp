@@ -1,0 +1,15 @@
+--- t52/ge/texcache.c	2026-11-30 21:30:27.530485709 +0000
++++ t53/ge/texcache.c	2026-12-01 00:21:33.363070834 +0000
+@@ -629,6 +629,12 @@
+   }
+   return 1;
+ }
++int tk_n52_ok(TkCache *c, const TkM51 *K)   /* gl52 N52 (texcache.h) */
++{
++  if (!K->ok || c->um != 1 || K->sw != c->sw || K->gen != (uint32_t)uf_gen(c)) return 0;
++  if ((unsigned)K->i >= (unsigned)c->cap || c->e[K->i].id != K->tid) return 0;
++  return K->ok != 1 || ((unsigned)K->j < (unsigned)c->cap && c->e[K->j].id == (K->pid ^ 0x5a5a5a5a5a5a5a5aull));
++}
+ void tk_m51_again(TkCache *c, const TkM51 *K)
+ {
+   touch(c, K->i);

@@ -1,0 +1,40 @@
+== gl52 N52 [C model]: every window (vb 10-90), ms a PICTURE: main | ME (walk, people-named) | I-misses a picture (ME side, main side)
+  t65 H m0      gl52  main  75.54 | ME 119.06 (walk 11.02, ppl 12.04) | I-misses   165871 (ME   111383, main    54482)
+  t65 H         gl50  main  75.97 | ME 117.02 (walk 11.04, ppl 11.40) | I-misses   159350 (ME   104218, main    55126)
+  t66 H m3      gl52  main  75.57 | ME 116.18 (walk 11.28, ppl 11.62) | I-misses   170883 (ME   116732, main    54146)
+  t66 HR        gl50  main  75.35 | ME 113.06 (walk  9.54, ppl 11.40) | I-misses   154847 (ME   100889, main    53953)
+  t67 H m0      gl52  main  75.06 | ME 117.36 (walk 10.74, ppl 12.02) | I-misses   163035 (ME   109184, main    53845)
+  t67 H         gl50  main  75.36 | ME 115.46 (walk 10.81, ppl 11.39) | I-misses   156230 (ME   102064, main    54161)
+  t68 H N       gl52  main  74.71 | ME 112.24 (walk 10.30, ppl 19.75) | I-misses   159922 (ME   106204, main    53712)
+  t68 HR        gl50  main  74.75 | ME 111.04 (walk  9.31, ppl 11.40) | I-misses   152173 (ME    98279, main    53888)
+  t69 H m0      gl52  main  75.59 | ME 117.97 (walk 10.80, ppl 12.03) | I-misses   165025 (ME   110322, main    54697)
+  t69 H         gl50  main  75.49 | ME 116.10 (walk 10.89, ppl 11.40) | I-misses   157957 (ME   103170, main    54781)
+  t70 DHR m0    gl52  main  65.84 | ME 116.51 (walk  8.71, ppl 12.86) | I-misses   159710 (ME   111808, main    47896)
+  t70 DH        gl50  main  65.94 | ME 117.12 (walk 10.14, ppl 12.08) | I-misses   153566 (ME   105432, main    48129)
+  t71 DHR N     gl52  main  66.58 | ME 117.74 (walk  8.54, ppl 23.64) | I-misses   163648 (ME   115074, main    48569)
+  t71 DHR       gl50  main  66.87 | ME 119.46 (walk  8.85, ppl 13.83) | I-misses   156210 (ME   107157, main    49048)
+  t72 DHR m0    gl52  main  67.41 | ME 124.08 (walk  8.92, ppl 14.68) | I-misses   168439 (ME   119089, main    49345)
+  t72 DH        gl50  main  67.58 | ME 124.42 (walk 10.28, ppl 13.85) | I-misses   161589 (ME   111919, main    49665)
+  t73 DHR N3    gl52  main  67.20 | ME 118.36 (walk  8.92, ppl 23.65) | I-misses   168919 (ME   120037, main    48877)
+  t73 DHR       gl50  main  67.33 | ME 121.02 (walk  8.93, ppl 13.84) | I-misses   158156 (ME   109368, main    48783)
+  t74 DHR m0    gl52  main  66.05 | ME 124.11 (walk  8.94, ppl 14.68) | I-misses   166434 (ME   119134, main    47295)
+  t74 DH        gl50  main  66.72 | ME 124.49 (walk 10.31, ppl 13.84) | I-misses   160255 (ME   111965, main    48285)
+  t75 F m0      gl52  main 125.52 | ME 128.98 (walk 11.05, ppl 14.48) | I-misses   217716 (ME   119246, main    98463)
+  t75 F         gl50  main 125.46 | ME 126.66 (walk 11.17, ppl 13.77) | I-misses   210106 (ME   111506, main    98593)
+  t76 F N3      gl52  main 125.82 | ME 122.43 (walk 10.94, ppl 23.14) | I-misses   217607 (ME   118270, main    99330)
+  t76 FR        gl50  main 125.74 | ME 122.49 (walk  9.73, ppl 13.76) | I-misses   206566 (ME   107361, main    99198)
+  t77 F m0      gl52  main 125.43 | ME 129.17 (walk 10.94, ppl 14.62) | I-misses   217472 (ME   119202, main    98263)
+  t77 F         gl50  main 125.36 | ME 126.07 (walk 11.06, ppl 13.67) | I-misses   208894 (ME   110504, main    98382)
+== PAIRS (gl52 run): each lever turn minus the mean of its two m0 neighbours (same rate, dry, R) [C model]; the PSP has given 0.5-0.7x of ME model figures
+  t66 H m3      vs t65 t67: ME -2.03 (walk +0.39, ppl -0.41), main +0.27 ms a picture; I-misses ME side +6448, main side -18
+  t68 H N       vs t67 t69: ME -5.42 (walk -0.47, ppl +7.72), main -0.62 ms a picture; I-misses ME side -3549, main side -559
+  t71 DHR N     vs t70 t72: ME -2.56 (walk -0.27, ppl +9.87), main -0.04 ms a picture; I-misses ME side -375, main side -52
+  t73 DHR N3    vs t72 t74: ME -5.73 (walk -0.01, ppl +8.97), main +0.47 ms a picture; I-misses ME side +926, main side +557
+  t76 F N3      vs t75 t77: ME -6.64 (walk -0.06, ppl +8.59), main +0.35 ms a picture; I-misses ME side -954, main side +967
+  MEAN M51 0 N52 1 at half rate (2 pairs) [C model]: ME -3.99 (ppl +8.80), main -0.33 ms a picture; at 0.5-0.7x on the PSP [I]: ME -2.00 .. -2.80
+  MEAN M51 3 N52 0 at half rate (1 pairs) [C model]: ME -2.03 (ppl -0.41), main +0.27 ms a picture; at 0.5-0.7x on the PSP [I]: ME -1.02 .. -1.42
+  MEAN M51 3 N52 1 at full rate (1 pairs) [C model]: ME -6.64 (ppl +8.59), main +0.35 ms a picture; at 0.5-0.7x on the PSP [I]: ME -3.32 .. -4.65
+  MEAN M51 3 N52 1 at half rate (1 pairs) [C model]: ME -5.73 (ppl +8.97), main +0.47 ms a picture; at 0.5-0.7x on the PSP [I]: ME -2.87 .. -4.01
+  STOP LINE (people ME at half rate <= 18.3 ms a picture), M51 0 N52 1: by the ME change, 36.6 -2.80 .. -2.00 = 33.8 .. 34.6 ms [I]; ABOVE 18.3
+  STOP LINE (people ME at half rate <= 18.3 ms a picture), M51 3 N52 1: by the ME change, 36.6 -4.01 .. -2.87 = 32.6 .. 33.7 ms [I]; ABOVE 18.3
+  gl52 - gl50 on the 5 windows with the same work (m0, R as gl50: t65 t67 t69 t75 t77) [C model]: ME +2.24 (walk -0.08), main -0.10 ms a picture; I-misses ME side +7575, main side -259

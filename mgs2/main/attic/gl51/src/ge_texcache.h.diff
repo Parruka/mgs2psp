@@ -1,0 +1,24 @@
+--- t50/ge/texcache.h	2026-11-23 23:04:44.220611318 +0000
++++ t52/ge/texcache.h	2026-11-30 21:30:08.370569038 +0000
+@@ -66,6 +66,21 @@
+ int tk_keep_ok(TkCache *c, const TkKeep *K, uint64_t t0);
+ void tk_keep_again(TkCache *c, const TkKeep *K, uint64_t t0, TkTex *out);
+ void tk_umemo(TkCache *c, int mode);
++/* gl51 M51 bit 1 (attic/gl51/state.md 4, 7): a look-up's record by what its answer read, for the frame's table of the picture (ge/gelive.c
++   gl_tex).  tk_m51_rec, after a tk_get_um look-up (memo mode 1) that found its texture and palette in the cache (no conversion): the
++   entries, their identities, the front's generation gen0 taken BEFORE the look-up (tk_m51_gen: transfers + local copies + drawn areas +
++   failures of the GS model, as the front keys its answers), the cache's mode generation, and the palette identity's inputs (ge/gsup.h
++   gu_m51_rows: the CLUT rows' words and their loads' identities for 16 entries; for 256 entries gu_clut_id's answer).  1: recorded.
++   tk_m51_ok: a look-up now with the recorded TEX0, CLAMP and TEXA would give the same answer from the same entries (0: no; the reason in
++   *why, 1 .. 5).  tk_m51_again: what such a look-up does to the cache that any later answer reads, in its order: the texture entry's
++   use (LRU and frame), the palette entry's use and the texture's lowest alpha for that palette (pal_ma).  The front, the memo tables'
++   use stamps and the counters are not replayed (speed and logs only; the twin's check mode and every-frame digests prove it) */
++typedef struct { uint64_t tid, pid, lid[2]; uint32_t gen, sw, row[2]; int16_t i, j; uint16_t n; uint8_t ok, nr; } TkM51;
++uint32_t tk_m51_gen(const TkCache *c);
++int tk_m51_rec(TkCache *c, const TkTex *o, uint64_t t0, uint32_t gen0, TkM51 *K);
++int tk_m51_ok(TkCache *c, const TkM51 *K, uint64_t t0, int *why);
++void tk_m51_again(TkCache *c, const TkM51 *K);
++int tk_m51_ma(const TkCache *c, int i);
+ /* sb10, Stage C step 1 T1 (stagec_notes.md 1.3): tk_get_um's front, 32 entries keyed by TEX0 & 0x3ffffffff, CLAMP and TEXA, valid while no
+    block of the map has changed: a look-up the memo answered before goes straight to its entries, skipping G's hash look-up, the pages'
+    signature and T's search; everything else as the memo's own path, its counters and use stamps included.  Mode (tk_ufront): 1 (the
