@@ -1,0 +1,334 @@
+--- t53/ge/xlme.c	2026-12-01 00:22:07.158994061 +0000
++++ t54/ge/xlme.c	2026-12-01 03:24:40.582273706 +0000
+@@ -354,6 +354,71 @@
+ #define p51_begin() ((void)0)
+ #define p51_end(k, g) ((void)0)
+ #endif
++/* gl53 S53 (attic/gl53/state.md 2; ge/gelive.c gl_s53_run): groups i .. e - 1 of buffer b (one run) drawn from cooked states, the
++   translator's state brought to the run's end once (xlate.c xl_s53_end).  1: done; 0: declined (today's path runs and learns); -1: not
++   tried (today's path).  M51 bit 0x40 (model only): the run left out, nothing done */
++#define LW_S53_MAXG 256
++#ifndef __psp__
++/* x86 twin (MGS2_S53D): how the pieces mix the fast form (MSCAL 0x1be, NATG_FAST) and other groups */
++static long s53s_n[8]; static int s53s_on = -1;
++static void lw_s53_stat_print(void)
++{
++  fprintf(stderr, "s53s: pieces %ld (all fast %ld, none fast %ld, mixed %ld; mixed with the fast ones first %ld); groups fast %ld other %ld; "
++          "mixed pieces' changes of form %ld\n", s53s_n[0], s53s_n[1], s53s_n[2], s53s_n[3], s53s_n[4], s53s_n[5], s53s_n[6], s53s_n[7]);
++}
++static void lw_s53_stat(const NatGrp *g, int n)
++{
++  if (s53s_on < 0) { s53s_on = getenv("MGS2_S53D") != 0; if (s53s_on) atexit(lw_s53_stat_print); }
++  if (!s53s_on) return;
++  int f = 0, ch = 0, pf = -1;
++  for (int j = 0; j < n; j++) { const int fm = g[j].mscal == 0x140001beu && (g[j].flags & NATG_FAST); f += fm; if (pf >= 0 && fm != pf) ch++; pf = fm; }
++  s53s_n[0]++; s53s_n[5] += f; s53s_n[6] += n - f;
++  if (f == n) s53s_n[1]++; else if (!f) s53s_n[2]++; else { s53s_n[3]++; s53s_n[7] += ch; if (ch == 1 && (g[0].mscal == 0x140001beu && (g[0].flags & NATG_FAST))) s53s_n[4]++; }
++}
++#endif
++/* the group form S53 takes (gelive.c gl_s53_run's test): the fast front end's MSCAL and three streams with their counts in range */
++static inline int lw_s53_form(const NatGrp *g)
++{
++  const uint32_t nv = g->hdr[0] & 0xffff;
++  return g->mscal == 0x140001beu && (g->flags & NATG_FAST) && g->s[0] && g->s[1] && g->s[2] && g->n[0] && g->n[1] && g->n[2]
++         && g->n[0] <= 128u && g->n[1] <= 128u && g->n[2] <= 64u && nv && nv <= 2 * g->n[0] && nv <= 2 * g->n[1] && nv <= 4 * g->n[2]
++         && 0x100 + 3 * (2 * g->n[0] - 1) < 0x1e0 && 0x101 + 3 * (2 * g->n[1] - 1) < 0x1e0 && 0x102 + 3 * (4 * g->n[2] - 1) < 0x1e0;
++}
++/* groups i .. e - 1: n > 0 the first n (the groups of S53's form from i) drawn; 0 declined; -1 not tried; -2 group i not of the form */
++static __attribute__((noinline)) int lw_s53(XmPic *x, int b, int i, int e)
++{
++  static GlS53G G[LW_S53_MAXG];
++  if (xl_m51 & 0x40) return e - i;
++  if (!x->now) { gl_s53_n[GL_S53_D_NOW]++; return -1; }
++  const NatGrp *g = x->nat_g[b] + i; const NgeRef *rf = (const NgeRef *)x->nat_rf[b];
++#ifndef __psp__
++  lw_s53_stat(g, e - i);
++#endif
++  int n = 0; while (n < e - i && lw_s53_form(&g[n])) n++;
++  if (!n) return -2;
++  XlS53E E; memset(&E, 0, sizeof E); uint32_t mx[2][3] = { { 0, 0, 0 }, { 0, 0, 0 } }; int hb[2] = { 0, 0 };
++  for (int j = 0; j < n; j++) {
++    const int fh = (g[j].flags & NATG_FAST) != 0;
++    G[j].g = &g[j]; G[j].mat = NATP_PF(g[j].mat & 0xfffffff0u, 8, 1);
++    G[j].blk = (g[j].flags & NATG_FULL) ? NATP_PF(g[j].blk & 0xfffffff0u, 24, 0) : 0;
++    G[j].ref = rf ? rf + i + j : xc_nge_ref[b] ? xc_nge_ref[b] + x->nat_i0[b] + i + j : 0;
++  }
++  for (int j = n - 1; j >= 0; j--) {   /* each buffer's last block, material, header and the streams no later one covers (latest first) */
++    const int h = j & 1, fh = (g[j].flags & NATG_FAST) != 0;
++    if (!E.h[h].mat) { E.h[h].mat = G[j].mat; E.h[h].hdr = g[j].hdr; }
++    if (!hb[h] && G[j].blk) { E.h[h].blk = G[j].blk; hb[h] = 1; }
++    for (uint32_t k = 0; k < 3; k++) {
++      const uint32_t q = g[j].n[k], num = (k == 2 ? 4 : 2) * q;
++      if (!q || num <= mx[h][k]) continue;
++      if (E.h[h].nw == 3 * XL_S53_STK) { gl_s53_n[GL_S53_D_STK]++; return -1; }
++      XlS53W *w = &E.h[h].w[E.h[h].nw++]; w->p = NATP_PF(g[j].s[k] & 0xfffffff0u, q, 2 + k); w->num = num; w->qwc = q; w->s = k;
++      if (!w->p) { gl_s53_n[GL_S53_D_PTR]++; return -1; }
++      mx[h][k] = num; }
++  }
++  if (!gl_s53_run(x->glf, G, n, b, &E)) return 0;
++  xl_s53_end(&E);
++  return n;
++}
+ /* the groups of buffer b from *cur whose key is at or below RAM offset a (all of them: a = 0xffffffff), in order, to the translator.
+    Returns the quadwords of the packet to step over (x86 shadow: the last group's own packet lies at a), else 0 */
+ static inline __attribute__((always_inline)) uint32_t lw_nat(XmPic *x, int b, int *cur, uint32_t a)
+@@ -387,6 +452,54 @@
+   x->nat_runs++; *cur = i;
+   return skip;
+ }
++/* gl53 S53: lw_nat with S53 (lw_walk53, lw_nat_end53; xm_walk picks them when M51 0x50 is set).  lw_nat, lw_nat_end and lw_walk
++   stay gl52's code, so they keep gl50's profile (GCC matches a profile by a function's control flow; lw_nat is inlined in both) */
++static inline __attribute__((always_inline)) uint32_t lw_nat53(XmPic *x, int b, int *cur, uint32_t a)
++{
++  const NatGrp *g = x->nat_g[b]; int n = x->nat_n[b], i = *cur, i0 = i; uint32_t skip = 0, c0 = 0; const int ns = x->ns_on && x->nat_clk;
++  if (i >= n || (g[i].key & (lw_size - 1) & ~15u) > a) return 0;
++  lw_nh_chk = x->nh_chk;
++  if (x->nat_clk) c0 = ME_CALLP(x->nat_clk)();
++  if (ns) { uint32_t c1 = ME_CALLP(x->nat_clk)(); g_ns.cal_t += (uint32_t)(c1 - c0); g_ns.cal_n++; c0 = c1; }   /* gl34: a pair of reads */
++  int nr = 0, nrt = 0, f1 = 0; long bad0 = 0;   /* gl36 (xlate.h xl_nr_*): the run's reuse, when its picture has the switch; gl38: F1 (xl_f1_*) */
++  int s53 = -1, s53e = n, s53r = 0;   /* gl53 S53: 1 the run drawn from cooked states, 0 declined (today's path learns), -3 today's path takes
++                                         the groups before s53e (not of S53's form), then S53 goes on; s53r: the run's end */
++  if (xl_m51 & 0x50) { s53r = i + 1; while (s53r < n && (g[s53r].key & (lw_size - 1) & ~15u) <= a) s53r++; }
++s53_again:
++  if (xl_m51 & 0x50) { const int e = s53r;
++    while (i < e) {   /* in pieces of at most LW_S53_MAXG groups (the VU memory model is whole at each piece's end) */
++      const int ce = e - i > LW_S53_MAXG ? i + LW_S53_MAXG : e, t = lw_s53(x, b, i, ce);
++      if (t == 0 || t == -1) { s53 = t; break; }
++      if (t > 0) { x->nat_core += t; i += t; s53 = 1; if (i == ce) continue; }
++      { int j = i + 1; while (j < e && !lw_s53_form(&g[j])) j++; s53e = j; s53 = -3; break; } }   /* (group i is not of the form) */
++    if (s53 > 0) skip = (g[e - 1].flags & NATG_PKT) && (g[e - 1].key & (lw_size - 1) & ~15u) == a ? 7u + (g[e - 1].flags & NATG_FULL) : 0; }
++  if (s53 <= 0 && s53 != -3 && i == i0 && (x->nat_ru[b] & 3)) { int e = i + 1; while (e < n && (g[e].key & (lw_size - 1) & ~15u) <= a) e++;
++    if ((x->nat_ru[b] & 1) && xl_nr_cap) nr = xl_nr_begin(g + i, e - i, x->nat_i0[b] + i);
++    if ((x->nat_ru[b] & 2) && nr != 1) { f1 = xl_f1_begin(g + i, e - i); bad0 = x->nat_bad; } }
++  if (s53 <= 0) do {
++    if (ns && --g_ns.cd <= 0) { g_ns.cd = 24 + (int)((g_ns.n * 5) & 15); g_ns.n++; g_ns.clk = x->nat_clk; g_ns.last = ME_CALLP(x->nat_clk)(); }   /* gl34: this group timed by stage */
++    if (!s53) { x->glf->s53_mat = g[i].mat; x->glf->s53_el = 0; }   /* gl53 S53: a declined run learns (gelive.c gl_s53_learn) */
++    if (nr) xl_nr_group(i - i0);
++    xl_f1_j = i - i0;
++    const int p51 = P51_ON(); if (p51) p51_begin();   /* gl51 probe (x86) */
++    nge_walk_r(b, x->nat_rf[b], x->nat_i0[b], i); int rc = nat_p04_group(&g[i]); nge_walk_end();
++    if (!s53) gl_s53_learn(x->glf);
++    if (p51) p51_end(0, &g[i]);   /* native step 1: the group's reference (ge/nge.h),
++                                                     by its index in the whole array: g starts at the pending groups (nat_i0) */
++    if (g_ns.clk) { NS_MARK(NS_END); g_ns.clk = 0; }
++    if (rc == NATP_CORE) { x->nat_core++; nrt++; } else if (rc == NATP_FED) x->nat_fed++; else x->nat_bad++;
++    skip = (g[i].flags & NATG_PKT) && (g[i].key & (lw_size - 1) & ~15u) == a ? 7u + (g[i].flags & NATG_FULL) : 0;
++    i++;
++  } while (i < s53e && i < n && (g[i].key & (lw_size - 1) & ~15u) <= a);
++  if (!s53) x->glf->s53_mat = 0;
++  if (s53 == -3) { s53 = 1; s53e = n; goto s53_again; }
++  if (nr) xl_nr_end(nrt);
++  if (f1) xl_f1_end(x->nat_bad == bad0);
++  if (x->nat_clk) { uint32_t d = ME_CALLP(x->nat_clk)() - c0; x->nat_t += d;
++    if (ns) { g_ns.seen += i - i0; g_ns.ch_nat[g_ns.ch_cur] += d; g_ns.ch_grp[g_ns.ch_cur] += i - i0; } }
++  x->nat_runs++; *cur = i;
++  return skip;
++}
+ /* native step 2: the people's groups of buffer b from *cur whose key is at or below lim, in order, to the translator (lane 2), each with
+    its reference (ge/nge.h nge_walk6r: np6_r[b][i], taken with the groups) */
+ #define LW_K6(g) ((g).key & (lw_size - 1) & ~15u)
+@@ -580,13 +693,203 @@
+   }
+   if (non) lw_nat_end(x, nb, ncur, pcur, nplan);
+ }
++/* gl53 S53: lw_walk53 and lw_nat_end53 = lw_walk and lw_nat_end with lw_nat53 (xm_walk picks the pair by M51 0x50), each with its own
++   always-inlined copies of the lanes' recognizers (lw_lanes.h again) and of the walk's helpers, so every helper keeps lw_walk as its one
++   caller and is inlined there as in gl52 (otherwise gl52's code, which keeps gl50's profile) */
++#define lw_tp lw_tp_53
++#define lw_ptr lw_ptr_53
++#define lw_p04 lw_p04_53
++#define lw_p06 lw_p06_53
++#define lw_p07 lw_p07_53
++#define lw_fx lw_fx_53
++#define lw_q lw_q_53
++#define lw_run lw_run_53
++#define lw_seen lw_seen_53
++#define r50_seen r50_seen_53
++#define r50_scan r50_scan_53
++#define inline inline __attribute__((always_inline))
++static inline const uint32_t *lw_tp(uint32_t a)
++{ return lw_view ? xv_q(lw_view, a) : (const uint32_t *)((a & 0x80000000u) ? lw_spr + (a & 0x3ff0) : lw_mem + (a & (lw_size - 1) & ~15u)); }
++#define lw_ncmd xm_lw_ncmd
++#define lw7_miss xm_lw7_miss
++#define lw3_miss xm_lw3_miss
++#include "lw_lanes.h"
++#undef lw_ncmd
++#undef lw7_miss
++#undef lw3_miss
++static inline const uint32_t *lw_q(const XlvMem *m, uint32_t a)
++{ if (m->view) return xv_q(m->view, a);   /* task #180 */
++  return (const uint32_t *)((a & 0x80000000u) ? m->spr + (a & 0x3ff0) : m->mem + (a & (m->mem_size - 1) & ~15u)); }
++static inline void lw_run(XlvMem *m, uint32_t a, uint32_t n, uint32_t chcr)   /* ge/xlive.c run(): VIF1, spans */
++{
++  while (n) {
++    uint32_t spr = a & 0x80000000u, o = spr ? (a & 0x3ff0) : (a & (m->mem_size - 1) & ~15u), k = ((spr ? 0x4000 : m->mem_size) - o) / 16;
++    const uint8_t *p;
++    if (k > n) k = n;
++    if (m->view) { uint32_t lim = 16 * k; p = xv_at(m->view, (spr ? XV_SPR : 0) + o, &lim, XV_SPAN); if (lim < 16 * k) { m->view->part[XV_SPAN]++; k = lim / 16; } }   /* task #180 */
++    else p = (const uint8_t *)lw_q(m, a);
++    if (m->seen) for (uint32_t i = 0; i < k; i++) ME_CALLP(m->seen)(m->ctx, 1, a + 16 * i, p + 16 * i, 0, chcr);
++    m->qw += k;
++    xl_vif1_span((const uint32_t *)p, 4 * k, a);
++    a += 16 * k; n -= k;
++  }
++}
++static inline void lw_seen(XmPic *x, uint32_t chcr, uint32_t tadr, uint32_t nx, int nt)   /* a lane's group: its nt tags (CNT, REF) and data */
++{
++  XlvMem *m = x->m;
++  for (int i = 0; i < nt; i++) {
++    const uint8_t *t = (const uint8_t *)lw_q(m, tadr); uint64_t tag; uint32_t n, id, addr, data, next;
++    memcpy(&tag, t, 8); n = tag & 0xffff; id = (tag >> 28) & 7; addr = (uint32_t)(tag >> 32) & 0xfffffff0u;
++    m->tags++; if (m->seen) ME_CALLP(m->seen)(m->ctx, 1, tadr, t, 1, chcr);
++    if (id == 1) { data = tadr + 16; next = data + 16 * n; } else if (id == 3) { data = addr; next = tadr + 16; } else { x->lw_bad++; return; }
++    if (m->seen) for (uint32_t j = 0; j < n; j++) ME_CALLP(m->seen)(m->ctx, 1, data + 16 * j, (const uint8_t *)lw_q(m, data + 16 * j), 0, chcr);
++    m->qw += n; tadr = next;
++  }
++  if (tadr != nx) x->lw_bad++;
++}
++static inline void r50_seen(XlvMem *m, uint32_t a, uint32_t chcr, uint32_t q)   /* (the twin's capture) a passed item's seen calls, in the walk's order */
++{
++  for (int j = 0; j < 3; j++, a += 16) {
++    const uint32_t *t = lw_q(m, a), d = t[1] & 0x7ffffff0u, n = j == 0 ? 1 : j == 1 ? q : 0;
++    ME_CALLP(m->seen)(m->ctx, 1, a, (const uint8_t *)t, 1, chcr);
++    for (uint32_t i = 0; i < n; i++) ME_CALLP(m->seen)(m->ctx, 1, d + 16 * i, (const uint8_t *)lw_q(m, d + 16 * i), 0, chcr);
++  }
++}
++static inline void r50_scan(XmPic *x, const XlvMem *m, uint32_t a)
++{
++  uint32_t T[2]; int n = 0, par = 0, ni = 0, ns = 0, mx[2] = { -1, -1 };
++  r50_n = r50_i = 0;
++  if (!xl_r50_form(T)) { x->r50_n[5]++; return; }
++  while (n < R50_MAX) {
++    const uint32_t *ta = lw_q(m, a);
++    if (ta[0] == 0x30000001u && ta[2] == 0x05000000u && ta[3] == 0x6c018000u && !(ta[1] & 0x80000000u)) {
++      const uint32_t *tb = lw_q(m, a + 16), *tc = lw_q(m, a + 32), q = tb[0] & 0xffff;
++      if ((tb[0] & 0xffff0000u) != 0x30000000u || q < 1 || q > 127 || tb[2] != 0x05000001u || tb[3] != (0x6d008001u | q << 17) ||
++          (tb[1] & 0x80000000u) || tc[0] != 0x10000000u || tc[2] != 0x10000000u || tc[3] != 0x14000012u || T[par] + 2 * q >= 1024) break;
++      r50_a[n] = a; r50_d[n] = tb[1] & 0x7ffffff0u; r50_q[n] = (uint8_t)q; r50_k[n] = (uint8_t)par; par ^= 1; n++; ni++; a += 48; continue;
++    }
++    if (ta[0] == 0x10000001u && ta[2] == 0x01000101u && ta[3] == 0x30000000u) { r50_a[n] = a; r50_q[n] = 0; r50_k[n] = 0; n++; ns++; a += 32; continue; }
++    break;
++  }
++  int nk = 0;
++  for (int i = n - 1; i >= 0; i--) {
++    if (!r50_q[i]) continue;
++    const int h = r50_k[i] & 1, w = 2 * (int)r50_q[i];
++    if (w <= mx[h]) { r50_k[i] |= 2; nk++; } else mx[h] = w;
++  }
++  x->r50_n[0]++; x->r50_n[1] += ni; x->r50_n[3] += ns;
++  if (!nk) x->r50_n[4]++;
++  r50_n = n;   /* (with no item marked too: its entries are passed one by one, so the run is not read again from each of them) */
++}
++#undef inline
++static void lw_nat_end53(XmPic *x, int b, int cur, int pcur, int plan)   /* the walk ends: a planned transfer's groups the tags did not reach, drawn now */
++{
++  lw_stop = 0xffffffffu;
++  if (b >= 0 && plan && cur < x->nat_n[b]) { x->nat_late += x->nat_n[b] - cur; (void)lw_nat53(x, b, &cur, 0xffffffffu); }
++  if (b >= 0 && plan && pcur < x->np6_n[b]) { x->np6_late += x->np6_n[b] - pcur; lw_nat6(x, b, &pcur, 0xffffffffu); }   /* step 2 */
++  x->np6_b = b; x->np6_used = b >= 0 ? pcur : 0;
++  x->nat_b = b; x->nat_used = cur;
++  x->nat_in += lw_nat_in; x->nat_out += lw_nat_out; x->nat_part += lw_nat_part; lw_nat_in = lw_nat_out = lw_nat_part = 0;
++  x->nat_stop += lw_stop_hit; lw_stop_hit = 0;
++}
++static void lw_walk53(XmPic *x, uint32_t chcr, uint32_t madr, uint32_t qwc, uint32_t tadr, int lanes, uint32_t opt)   /* ge/xlive.c walk(), VIF1 */
++{
++  XlvMem *m = x->m; uint32_t asp[2], nasp = 0, guard = 0;
++  int nb = x->nat_b >= 0 ? x->nat_b : x->np6_b, ncur = 0, pcur = 0, nplan = nb >= 0;   /* native step 1; step 2: the people's (pcur) */
++  const int non = (x->nat_n[0] | x->nat_n[1] | x->np6_n[0] | x->np6_n[1]) != 0 && (chcr & 0x40);
++  m->transfers++; x->lw_tr++; lw_mem = m->mem; lw_spr = m->spr; lw_size = m->mem_size; lw_view = m->view;
++  r50_n = r50_i = 0;   /* gl50 lever R: a run never spans walks */
++  if (((chcr >> 2) & 3) == 0) { lw_run(m, madr & ~0x80000000u, qwc, chcr); if (non) lw_nat_end53(x, nb, 0, 0, nplan); return; }   /* normal mode: RAM only */
++  if (qwc) {
++    uint32_t id = (chcr >> 28) & 7;
++    lw_run(m, madr, qwc, chcr);
++    if (id == 0 || id == 7 || ((chcr & 0x80) && (chcr >> 31))) { if (non) lw_nat_end53(x, nb, 0, 0, nplan); return; }
++  }
++  for (;;) {
++    const uint32_t *t = lw_q(m, tadr); uint64_t tag; uint32_t n, id, addr, data, next; int end = 0;
++    ME_BEAT();
++    if (non && !nasp && !(tadr & 0x80000000u)) {   /* native step 1: a top-level tag in packet memory: the groups at or below it first */
++      uint32_t a = tadr & (lw_size - 1) & ~15u;
++      if (a >= NAT_PKT0 && a < NAT_PKT1) {
++        int b = NAT_BUF(a);
++        if (nb < 0 && (x->nat_n[b] > 0 || x->np6_n[b] > 0)) nb = b;   /* (a walk with no plan: bound as xc_walk binds it) */
++        if (b == nb) {   /* step 2: the people at or below both the tag and the next ship group first, then the ship's, then the
++                            people interleaved (boot/nat_x86.c's order) */
++          const uint32_t ks = ncur < x->nat_n[b] ? x->nat_g[b][ncur].key & (lw_size - 1) & ~15u : 0xffffffffu;
++          lw_nat6(x, b, &pcur, a < ks ? a : ks);
++          uint32_t sk = lw_nat53(x, b, &ncur, a);
++          lw_nat6(x, b, &pcur, a);
++          lw_stop = ncur < x->nat_n[b] ? x->nat_g[b][ncur].key & (lw_size - 1) & ~15u : 0xffffffffu;
++          if (pcur < x->np6_n[b] && LW_K6(x->np6_g[b][pcur]) < lw_stop) lw_stop = LW_K6(x->np6_g[b][pcur]);
++          if (sk) { tadr += 16 * sk; guard += sk; continue; } } } }
++    if (x->r50 && !non && (chcr & 0x40)) {   /* gl50 lever R (r50_scan) */
++      if (r50_i >= r50_n && t[0] == 0x30000001u && t[2] == 0x05000000u && t[3] == 0x6c018000u) r50_scan(x, m, tadr);
++      if (r50_i < r50_n && tadr == r50_a[r50_i]) {
++        const int k = r50_i++;
++        if (r50_k[k] & 2) {   /* the item's three tags as lw_seen / lw_run would count them; its data not read */
++          const uint32_t q = r50_q[k];
++          if (m->seen) r50_seen(m, tadr, chcr, q);
++          xl_r50_item(q, r50_d[k]); m->tags += 3; m->qw += 1u + q; x->r50_n[2]++;
++          tadr += 48; guard += 3; continue; } } }
++    if ((chcr & 0x40) && (t[2] & 0xffffff00u) == 0x01000100u) {   /* vif1_chain_fast's lane block */
++      uint32_t nx, cl = t[2] & 0xff; int nt = 0, ln = 0; LwLoc s; memset(&s, 0, sizeof s);
++      if (cl == 1) {
++        int l = lanes;
++        if (opt & OPT_LANE_MATCH) {
++          uint32_t room = (tadr & 0x80000000u) ? 0x4000u - (tadr & 0x3ff0) : lw_size - (tadr & (lw_size - 1) & ~15u), u;
++          if (room < 112u) l = 0;
++          else { u = t[t[3] == 0x6c188000u ? 10 : 6]; l &= u == 0x01000103u ? 1 : u == 0x01000101u ? 2 : 0; } }
++        if (l & 1) { nt = lw_p04(t, tadr, &s, &nx); ln = 1; }
++        if (!nt && (l & 2)) {
++          const int ps = x->ns_on && x->nat_clk && --g_ns.pcd <= 0;   /* gl38 (ge/natsplit.h): this P06 group timed by stage */
++          if (ps) { g_ns.clk = g_ns.pclk = x->nat_clk; g_ns.tbo = NS_PN; g_ns.last = ME_CALLP(x->nat_clk)(); }
++          nt = lw_p06(t, tadr, &s, &nx); ln = 2;
++          if (ps) { if (nt) { NS_MARK(NS_END); g_ns.pn++; g_ns.pcd = NS_P_EVERY - 3 + (int)((g_ns.pn * 3) & 7); } else g_ns.pcd = 1;
++            g_ns.clk = 0; g_ns.tbo = 0; }
++          if (nt && x->ns_on && x->nat_clk) g_ns.pseen++; } }
++      else if (cl == 7) { if (lanes & 8) { nt = lw_p07(t, tadr, &s, &nx); ln = 4; } }
++      else if ((cl == 3 || cl == 6 || cl == 12) && (lanes & 4) && (t[3] & 0xff00ffffu) == 0x6c008100u) { nt = lw_fx(t, tadr, &s, &nx); ln = 3; }
++      if (nt) { x->lw_grp[ln]++; x->lw_tags[ln] += nt; lw_seen(x, chcr, tadr, nx, nt); tadr = nx; guard += (uint32_t)nt; continue; } }
++    memcpy(&tag, t, 8); n = tag & 0xffff; id = (tag >> 28) & 7; addr = (uint32_t)(tag >> 32) & 0x7ffffff0u; addr |= (uint32_t)(tag >> 32) & 0x80000000u;
++    m->tags++;
++    if (m->seen) ME_CALLP(m->seen)(m->ctx, 1, tadr, (const uint8_t *)t, 1, chcr);
++    if (chcr & 0x40) xl_vif1_span(t + 2, 2, tadr + 8);   /* TTE */
++    switch (id) {   /* (no jump table: -fno-jump-tables) */
++    case 0: data = addr; next = 0; end = 1; break;                    /* refe */
++    case 1: data = tadr + 16; next = data + 16 * n; break;              /* cnt */
++    case 2: data = tadr + 16; next = addr; break;                       /* next */
++    case 3: case 4: data = addr; next = tadr + 16; break;               /* ref, refs */
++    case 5: data = tadr + 16; if (nasp < 2) asp[nasp++] = data + 16 * n; next = addr; break;   /* call */
++    case 6: data = tadr + 16; if (nasp) next = asp[--nasp]; else { next = 0; end = 1; } break;   /* ret */
++    default: data = tadr + 16; next = 0; end = 1; break;                /* end */
++    }
++    lw_run(m, data, n, chcr);
++    if (end || ((chcr & 0x80) && (tag >> 31) & 1)) break;
++    tadr = next;
++    if (++guard > 1000000) { m->guard_stops++; break; }
++  }
++  if (non) lw_nat_end53(x, nb, ncur, pcur, nplan);
++}
++#undef lw_tp
++#undef lw_ptr
++#undef lw_p04
++#undef lw_p06
++#undef lw_p07
++#undef lw_fx
++#undef lw_q
++#undef lw_run
++#undef lw_seen
++#undef r50_seen
++#undef r50_scan
++static void (*const lw_walks[2])(XmPic *, uint32_t, uint32_t, uint32_t, uint32_t, int, uint32_t) = { lw_walk, lw_walk53 };   /* (xm_walk: no branch, so it keeps
++                                                     gl50's profile) */
+ /* one transfer of a record: the late walk for one the runtime's walk would have fed to the translator (lanes: the lanes it would have
+    run), as xlv_dma does it otherwise (its xl_flush included) */
+ void xm_walk(XmPic *p, int ch, uint32_t chcr, uint32_t madr, uint32_t qwc, uint32_t tadr, int lanes, uint32_t opt)
+ {
+   const int ns = p->ns_on && p->nat_clk;   /* gl34: the walk's time by chain (ge/natsplit.h) */
+   if (ns) { NatSplit *s = &g_ns; s->ch_last = ME_CALLP(p->nat_clk)(); s->ch_c0 = p->calls; s->ch_cur = ch == 1 && (unsigned)p->ch_i < NS_CH ? p->ch_i : NS_CH_OTHER; }
+-  if (p->lw_on && ch == 1 && lanes && p->m->fast) { lw_walk(p, chcr, madr, qwc, tadr, lanes, opt); if (ns) lw_ch_to(p, NS_CH_FLUSH); xl_flush(); }
++  if (p->lw_on && ch == 1 && lanes && p->m->fast) { lw_walks[(xl_m51 & 0x50) != 0](p, chcr, madr, qwc, tadr, lanes, opt); if (ns) lw_ch_to(p, NS_CH_FLUSH); xl_flush(); }   /* gl53 S53: lw_walk53 */
+   else xlv_dma(p->m, ch, chcr, madr, qwc, tadr);
+   if (ns) lw_ch_to(p, -1);
+ }

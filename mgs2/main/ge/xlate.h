@@ -159,6 +159,11 @@ extern long xl_nf_n[8];
    register the drawn areas read.  xl_nk_n: [0] drawn areas replayed, [1] checked, [2] differing; [3] textures replayed, [4] checked,
    [5] differing, [6] records made; [7] gu_clut_load calls not made, [8] PRIM writes in line */
 extern int xl_keep_bits, xl_keep_nf, xl_keep_chk; extern uint32_t xl_gs_gen; extern long xl_nk_n[16];
+/* gl51 M51 (attic/gl51/state.md 7): xl_m51 the picture's MGS2_M51 bits (the host sets it with GlFrame.m51); bit 2: a lane call's A+D
+   packets of one A+D GIF tag decoded in line (xlate.c kick_ad).  xl_m51chk (x86 twin): bit 2's check mode.  xl_m51_n: [0] packets in
+   line, [1] packets the generic way (bit 2 on), [2] checked, [3] differing; [4] packets with PRE (in line or checked); the generic way
+   because [5] NREG / descriptor, [6] EOP / FLG / NLOOP, [7] the path inside a packet */
+extern int xl_m51, xl_m51chk; extern long xl_m51_n[8];
 /* gl36, the reuse of a run's translation from the last picture (attic/gl36/reuse_design.txt section 4).  A run: the native groups a walk
    hands the translator in one go (ge/xlme.c lw_nat, boot/nat_x86.c nat_walk).  The host gives a table (xl_nr_table: cap entries of 64 B,
    one per group index of a picture's array; chk 1: the check mode, MGS2_NAT_RCHK).  The walk calls xl_nr_begin with the run's records
@@ -209,6 +214,15 @@ extern int xl_nr_cap;
    xl_f1_n: [0] runs planned, [1] their groups, [2] groups that skipped, [3] runs not planned ([8] by the state or the buffers, [9] a group without an MSCAL; [10] groups of planned runs without the fast form: barriers; [11] the check mode: groups the plan skips ahead of a group that declined when it ran),
    [4] planned runs with a problem (a group dropped, a buffer other than planned, an index out of the run: 0 expected), [5] check:
    groups compared, [6] DIFFERING: the plan skips a group the notes put in S, [7] the plan keeps a group the notes do not */
+/* gl50 lever R (ge/xlme.c lw_walk, XmPic.r50; runtime/host_time.h OPT2_R50): the stage program's items (chain 10's radar lines: REF 1 qw
+   STMOD 0 UNPACK V4-32 1 to TOPS + 0; REF q qw STMOD 1 UNPACK V4-16 2q to TOPS + 1; CNT 0 FLUSHE MSCAL 0x12, entry 0x202008, which the
+   converter does not convert and whose rule reads VU address 9 only).  An item whose VU writes a later item of the same TOPS half
+   writes again (its 2q at or below a later one's) is not walked: xl_r50_item does every other thing its tags would do (the VIF counts,
+   the MODE, the VIF command state, the two registrations' xl_vm_wgen, the call itself, its drawn areas and the converter's count).
+   xl_r50_form: 1 when the translator is in the items' form (no data pending, CL = WL = 1, MODE below 2, entry 0x12 is 0x202008), with
+   T[0] the next item's TOPS and T[1] the one after it */
+int xl_r50_form(uint32_t *T);
+void xl_r50_item(uint32_t q, uint32_t dsrc);
 int xl_f1_begin(const void *grp, int n);
 void xl_f1_end(int ok);
 extern int xl_f1_j, xl_f1_chk; extern long xl_f1_n[12];
@@ -222,6 +236,36 @@ extern uint32_t xl_vm_wgen;   /* gl34: moves with every write to the VU memory m
 /* sb2, Stage B lane 2: a P12e8b8 group (runtime/ee_io.h lane_p06): q0 as above, dp the data of its nine slots after the constant block
    (0: a slot not sent, its tag a CNT of 0 with the slot's STCYCL and a NOP).  As xl_lane_p04, for every P06 entry (XlCall.rec lane 2) */
 int xl_lane_p06(const uint32_t *t, uint32_t tadr, int q0, const uint32_t *const *dp);
+/* gl52 N52 (attic/gl52/state.md 1): a people group drawn natively (ge/natp06.h nat_n52_group, when xl_m51 has M51 bit 8), without the
+   VIF, the VU memory model or the GIF: xl_n52_group does what xl_lane_p06 and call() do for the group, from the record (the double buffer;
+   the call's and its passes' A+D packets into the GS registers and the front, as gif_qw writes them; the template's PRIM; gf_unknown) and
+   asks the host (xl_on_n52) to hold the call as gl_call / gl_pass would (XL_N52_PRE without side effects: 0 not held as today, 1 held,
+   2 the host does not draw now; then XL_N52_HOLD and each pass's XL_N52_PASS).  0: nothing done (today's path takes the group).  Left
+   for the run's end (xl_n52_end; consecutive groups of one walk step): the VU memory (every write not overwritten later, oldest first),
+   VIF and path 1's end state, the CLUT loads with CLD 1-3 (kept in a list, each once in the order of its last request; xl_n52_clut does
+   them sooner, before a texture look-up that reads the CLUT buffer), the drawn areas after each context's first (once at the end, in the
+   order of their last draw).  xl_n52_gofs: the CLUT loads today's path would have counted so far minus those made (the host keeps its
+   texture memo in today's count; XL_N52_END: the memo back to the loads made).  xl_n52_img: the held call's image (xconv.h XC_HI) from
+   the block, header and material.  xl_n52_cov: the look-up of pass k (TEX0 of context ctxt in gr) reads the CLUT rows of the buffer's last
+   load (made or waiting) with the same CLUT fields, the texture sources unchanged since (or reads no CLUT) */
+typedef struct {
+  uint32_t entry, T, hy, n, k;           /* the call's entry, top, header y and count; k: XL_N52_PASS's pass (2, 3) */
+  const uint32_t *hdr;                   /* the header's words (the record's) */
+  const uint32_t *blk, *mat[3];          /* the block (T + 0 .. 0x17) and materials as the VU memory holds them now (0: read it there) */
+
+  uint32_t bound, need; int npd, hr;     /* the host's (XL_N52_PRE to XL_N52_HOLD); hr: XL_N52_PRE's answer */
+} XlN52;
+typedef int (*XlN52Fn)(void *ctx, int op, const XlCall *c, XlN52 *o);
+enum { XL_N52_PRE, XL_N52_HOLD, XL_N52_PASS, XL_N52_END };
+enum { N52_GRP, N52_RUNS, N52_REF, N52_R_VIF, N52_R_PATH, N52_R_ENTRY, N52_R_UD, N52_R_AD, N52_R_AREA, N52_R_STACK, N52_R_HOST, N52_NOW,
+       N52_CREQ, N52_CDONE, N52_C45, N52_DREAL, N52_DEND, N52_DREG, N52_VU, N52_THIT, N52_TREC, N52_TLOOK, N52_TMEMO, N52_TFLUSH, N52_THITR, XL_N52_NN };
+void xl_on_n52(XlN52Fn fn, void *ctx);
+int xl_n52_group(const void *g6, const uint32_t *const *dp);
+void xl_n52_end(void);
+void xl_n52_img(const XlN52 *o, uint32_t (*img)[4], int skin, int p3);
+int xl_n52_cov(const XlN52 *o, int k, const uint64_t *gr, int ctxt);
+void xl_n52_clut(void);
+extern long xl_n52_gofs, xl_n52_n[XL_N52_NN];
 /* sb5, Stage B lane 4: one P07 slot (runtime/ee_io.h lane_p07; renderer_notes 11.32): t its first tag (guest address tadr), dp[k] the data
    of tag k (0: not sent, and for the tags without an UNPACK; the CNT's data is the slot's own).  As xl_lane_p04, the call's streams in
    XlCall.rec lane 4 when its entry is P07 */

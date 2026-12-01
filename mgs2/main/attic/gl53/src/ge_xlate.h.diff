@@ -1,0 +1,25 @@
+--- t53/ge/xlate.h	2026-12-01 00:29:57.412741179 +0000
++++ t54/ge/xlate.h	2026-12-01 01:52:56.191691414 +0000
+@@ -288,4 +288,22 @@
+    the slot holds the 64 bytes at xl_vsrc[s], which stay as they are until the transfer ends */
+ extern uint32_t xl_vgen[16], xl_vsrc_gen[16];
+ extern const void *xl_vsrc[16];
++/* gl53 S53 (attic/gl53/state.md 2; ge/gelive.c gl_s53_run, ge/xlme.c lw_s53): a run of native ship groups drawn from cooked states, the
++   translator's state brought to the run's end at once.  xl_s53_form: 1 when the VIF / VU / GIF state is the fast form's (xl_p04_fast) with
++   room for the run's end, giving the two buffers' T (group 0's first), the register file and the GS model; xl_s53_vq: a VU quadword as the
++   program would read it; xl_s53_end: the run's end (each buffer's last block, material, streams and header in the VU memory model, the
++   double buffer, path 1's end state, the last record's registers, PRIM, the drawn areas of the contexts drawn, the generations).
++   xl_s53_n: counts (XL_S53_*) */
++#define XL_S53_STK 8
++typedef struct { uint32_t T[2]; const uint64_t *gr; struct GuMap *up; } XlS53F;
++typedef struct { const uint32_t *p; uint32_t num, qwc, s; } XlS53W;
++typedef struct {
++  int n, q0_last, keep_last, dctx; uint32_t key_last, prim; const uint32_t *mat_last;
++  struct { uint32_t T; const uint32_t *blk, *mat, *hdr; int nw; XlS53W w[3 * XL_S53_STK]; } h[2];
++} XlS53E;
++int xl_s53_form(XlS53F *o);
++const uint32_t *xl_s53_vq(uint32_t qa);
++void xl_s53_end(const XlS53E *e);
++enum { XL_S53_RUNS, XL_S53_GRP, XL_S53_UD, XL_S53_NN };
++extern long xl_s53_n[XL_S53_NN];
+ #endif

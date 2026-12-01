@@ -24,6 +24,18 @@
 
 #define GL_KEEP_N 128
 typedef struct { uint64_t t0, cl, texa; TkKeep k; } GlKeep;   /* gl35 */
+/* gl51 M51 bit 1 (attic/gl51/state.md 4, 7; gelive.c gl_tex): the picture's texture answers by the look-up's TEX0, CLAMP and TEXA (the
+   texture record's own words: attic/gl51/design_me_state.md 3), each with the cache's record of what it read (texcache.h TkM51) and the
+   frame's texture index; valid in the picture it was made in (pic) */
+#define GL_M51_N 256
+typedef struct { uint64_t t0, cl, texa; TkM51 k; uint32_t pic; int16_t ti, kind; uint16_t tw, th; int16_t u0, v0; } GlM51;
+enum { M51_TEX = 1, M51_COOK = 2, M51_HELD = 4 };   /* gl51: MGS2_M51's bits (the frame's m51) */
+enum { GM51_ASK, GM51_HIT, GM51_REC, GM51_MISS, GM51_SW, GM51_GEN, GM51_ENT, GM51_ROW, GM51_PID, GM51_CHK, GM51_BAD, GM51_N };   /* GlFrame.m51_n */
+/* gl52 N52 (attic/gl52/state.md 1; ge/xlate.h xl_n52_group): a native people group's texture look-up by its TEX0, CLAMP, TEXA and TEXCLUT,
+   answered again in the same picture when its pass's own A+D packet made the CLUT load it reads (xlate.h xl_n52_cov) and the cache's
+   record still holds (texcache.h tk_n52_ok: as tk_m51_ok without the CLUT rows) */
+#define GL_N52_N 64
+typedef struct { uint64_t t0, cl, texa, tc; TkM51 k; uint32_t pic; int16_t ti; uint16_t tw, th; int16_t u0, v0; uint8_t ma, cov; } GlN52;
 typedef struct {
   long frames;
   long prims, prims_tex, uncertain, path1;    /* front-end primitives: taken (of those textured); left out: an input written by code
@@ -97,6 +109,12 @@ typedef struct GlFrame {
   /* gl38 (ge/bound.h): bd the frame's mask (the host sets it before gl_begin; 0: everything drawn); with BD_SORT or BD_RAIN the blocks
      of the rain's effect owners (fxthin.h FxThin.b, handed in by gl_bd_ranges after the frame's scan) */
   int bd, bd_n; FxBd bd_r[FX_RANGES];
+  /* gl51 (attic/gl51/state.md 4): at the end, so every field before keeps its place (objects that only read those stay gl50's) */
+  int m51, m51chk;                  /* gl51: MGS2_M51's bits for this picture (the host sets them after gl_begin); m51chk 1 (x86 twin only,
+                                       MGS2_M51_CHK): each lever's check mode: today's path runs and is compared with the lever's answer */
+  uint32_t pic;                     /* gl51: gl_begin's count (GlM51.pic) */
+  GlM51 *mt; long m51_n[GM51_N];    /* gl51 M51 bit 1: GL_M51_N answers (gl_init); counts (GM51_*) */
+  GlN52 *n52t;                      /* gl52 N52: GL_N52_N answers by record for the native people groups (gl_init; gelive.c gl_tex52) */
 } GlFrame;
 /* task #149 / #180: this frame's thinned ranges (the host's fx_thin_scan: FX_RANGES at most), the rain's sprite blocks (FX_DROPS at
    most, as FxThin.d: sorted, joined) and FxThin.keep[3] */
@@ -121,6 +139,7 @@ void gl_call(GlFrame *f, const XlCall *c);
    each such call converted twice, from that memory and from every quadword decoded, gl_need_diff counting the calls whose results differ */
 extern int gl_need, gl_need_chk; extern long gl_need_n, gl_need_diff;
 void gl_pass(GlFrame *f, const XlCall *c, int pass);   /* P06's or P07's pass 2 or 3, after gl_call of the same call */
+int gl_n52(GlFrame *f, int op, const XlCall *c, XlN52 *o);   /* gl52 N52: the host's part of xl_n52_group (ge/xlate.h XlN52Fn) */
 /* sb4: the held calls converted and placed (the translator's flush callback, ge/xlate.h xl_on_flush; gl_end calls it too) */
 void gl_flush(GlFrame *f);
 /* the entries with a converter: P04+df0, +25f0, +2870, P06's four and P07 (ge/vu1conv.h) */

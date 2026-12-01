@@ -92,6 +92,268 @@ static inline __attribute__((always_inline)) const uint32_t *lw_nptr_h(uint32_t 
 #define NATP_SPAN(p, nw, a) xl_vif1_span((p), (nw), (a))
 #include "natp04.h"
 #include "natp06.h"   /* native step 2: the people's front end (nat_p06_group) */
+#ifndef __psp__
+/* ---- gl51 memo probe (x86 twin only; MGS2_P51=<from>:<to>[:<page scan 0/1>]): for every native group (ship: lw_nat, people: lw_nat6)
+   in vblanks from..to, hashes of its inputs by kind, and whether the same hash was seen in the previous picture (a memo keyed by those
+   inputs, kept one picture, would have hit).  Levels: 0 FULL (record without key / packet pointer, the VU memory the converter reads, the
+   streams, VU abs 2..5, the incoming GS registers, the A+D words kicked, the texture identities used), 1 STATE (incoming GS registers,
+   A+D words, texture identities, header y, entry, the template's PRIM), 2 STATE without the texture identities, 3 TEX (the texture
+   identities alone), 4 GEOM (record, VU memory, streams, abs 2..5), 5 STATE without the incoming GS registers.  One line a 100 vblanks.
+   Reads only: nothing here changes what the walk, the translator or the converters do (no counted pointer, no VU decode) */
+#include <stdio.h>
+#include <stdlib.h>
+extern int xl_p51_in; extern uint64_t xl_p51_ad; extern uint32_t xl_p51_top; extern long xl_p51_nad;
+extern long gl_cen_vb; extern const uint32_t *xl_vm_peek(uint32_t qa);
+static int p51_on = -1, p51_pg; static long p51_from, p51_to;
+static uint64_t p51_th; static int p51_tn, p51_tbad; static uint64_t p51_tk[8];
+#define P51_L 7
+#define P51_HS 8192
+static uint64_t p51_set[2][P51_L][2][P51_HS];   /* [kind][level][cur / prev][slot] */
+static int p51_cur;
+static long p51_n[2], p51_hit[2][P51_L], p51_tex[2], p51_rt[2], p51_dist[2][P51_L];   /* per 100-vblank window */
+static long p51_inv[9], p51_inv0[9], p51_pics, p51_win = -1; static int p51_haveinv;
+static long p51_tot_n[2], p51_tot_hit[2][P51_L];
+static long p51_pgsw, p51_pgn, p51_pgpics;
+static long p51_r_n[2], p51_r_found[2], p51_r_cl[2], p51_r_new[2], p51_r_conf[2], p51_r_bad[2], p51_r_nopg[2], p51_r_ov[2], p51_r_shown;
+static long p51_c_n[2], p51_c_new[2], p51_c_st[2], p51_c_sc[2], p51_c_over;   /* (tw4) the cooked-state check */
+static void p51_mix(uint64_t *h, uint64_t w) { *h = (*h ^ w) * 0x100000001b3ull; *h ^= *h >> 29; }
+static void p51_mixb(uint64_t *h, const void *p, uint32_t n) { const uint32_t *w = p; for (uint32_t i = 0; i < n / 4; i++) p51_mix(h, w[i]); }
+static int p51_put(uint64_t *t, uint64_t h)   /* 1: newly put (a distinct hash in this picture) */
+{
+  if (!h) h = 1;
+  uint32_t i = (uint32_t)(h >> 40) & (P51_HS - 1);
+  for (int k = 0; k < P51_HS; k++, i = (i + 1) & (P51_HS - 1)) { if (t[i] == h) return 0; if (!t[i]) { t[i] = h; return 1; } }
+  return 0;
+}
+static int p51_has(const uint64_t *t, uint64_t h)
+{
+  if (!h) h = 1;
+  uint32_t i = (uint32_t)(h >> 40) & (P51_HS - 1);
+  for (int k = 0; k < P51_HS; k++, i = (i + 1) & (P51_HS - 1)) { if (t[i] == h) return 1; if (!t[i]) return 0; }
+  return 0;
+}
+static void p51_setup(void)
+{
+  const char *e = getenv("MGS2_P51"); p51_on = 0;
+  if (e && sscanf(e, "%ld:%ld:%d", &p51_from, &p51_to, &p51_pg) >= 2) { p51_on = 1; fprintf(stderr, "p51: memo probe vb %ld-%ld, page scan %d\n", p51_from, p51_to, p51_pg); }
+}
+static int p51_now(void) { if (p51_on < 0) p51_setup(); return p51_on && gl_cen_vb >= p51_from && gl_cen_vb <= p51_to; }
+static void p51_line(long w)
+{
+  for (int k = 0; k < 2; k++) {
+    if (!p51_n[k]) continue;
+    fprintf(stderr, "p51 vb %ld-%ld %s: groups %ld pics %ld; hit full %.4f state %.4f state-tex %.4f tex %.4f geom %.4f state-gsin %.4f state-noframe %.4f; distinct a picture"
+            " full %.1f state %.1f state-tex %.1f tex %.1f; tex asks %ld, none/rt/lost %ld\n", w * 100, w * 100 + 99, k ? "people" : "ship",
+            p51_n[k], p51_pics, (double)p51_hit[k][0] / p51_n[k], (double)p51_hit[k][1] / p51_n[k], (double)p51_hit[k][2] / p51_n[k],
+            (double)p51_hit[k][3] / p51_n[k], (double)p51_hit[k][4] / p51_n[k], (double)p51_hit[k][5] / p51_n[k], (double)p51_hit[k][6] / p51_n[k],
+            p51_pics ? (double)p51_dist[k][0] / p51_pics : 0, p51_pics ? (double)p51_dist[k][1] / p51_pics : 0, p51_pics ? (double)p51_dist[k][2] / p51_pics : 0,
+            p51_pics ? (double)p51_dist[k][3] / p51_pics : 0, p51_tex[k], p51_rt[k]);
+    p51_tot_n[k] += p51_n[k]; for (int l = 0; l < P51_L; l++) p51_tot_hit[k][l] += p51_hit[k][l];
+  }
+  if (p51_pics && p51_haveinv) {
+    fprintf(stderr, "p51 vb %ld-%ld inval a picture: uploads %.1f local copies %.1f drawn areas %.1f clut loads %.1f tk evicted %.2f tk misses %.2f pal misses %.2f"
+            " tex rt %.2f tk uses %.1f; page clut swaps (+0x344) %.2f of %.1f pages\n", w * 100, w * 100 + 99,
+            (double)(p51_inv[0] - p51_inv0[0]) / p51_pics, (double)(p51_inv[1] - p51_inv0[1]) / p51_pics, (double)(p51_inv[2] - p51_inv0[2]) / p51_pics,
+            (double)(p51_inv[3] - p51_inv0[3]) / p51_pics, (double)(p51_inv[4] - p51_inv0[4]) / p51_pics, (double)(p51_inv[5] - p51_inv0[5]) / p51_pics,
+            (double)(p51_inv[6] - p51_inv0[6]) / p51_pics, (double)(p51_inv[7] - p51_inv0[7]) / p51_pics, (double)(p51_inv[8] - p51_inv0[8]) / p51_pics,
+            p51_pgpics ? (double)p51_pgsw / p51_pgpics : 0, p51_pgpics ? (double)p51_pgn / p51_pgpics : 0);
+  }
+  for (int k = 0; k < 2; k++) if (p51_c_n[k]) {
+    fprintf(stderr, "p51 vb %ld-%ld cook %s: GS states %ld, keys new %ld, STATE CHANGED %ld, screen/fog changed %ld (table full %ld)\n", w * 100, w * 100 + 99,
+            k ? "people" : "ship", p51_c_n[k], p51_c_new[k], p51_c_st[k], p51_c_sc[k], p51_c_over);
+    p51_c_n[k] = p51_c_new[k] = p51_c_st[k] = p51_c_sc[k] = 0; }
+  for (int k = 0; k < 2; k++) if (p51_r_n[k])
+    fprintf(stderr, "p51 vb %ld-%ld rec %s: look-ups %ld, TEX0 = a record's %ld (CLAMP too %ld), keys new %ld, CONFLICTS %ld, no page %ld, page with a CLUT override %ld,"
+            " not a record's TEX0 %ld\n", w * 100, w * 100 + 99, k ? "people" : "ship", p51_r_n[k], p51_r_found[k], p51_r_cl[k], p51_r_new[k], p51_r_conf[k],
+            p51_r_nopg[k], p51_r_ov[k], p51_r_bad[k]);
+  memset(p51_r_n, 0, sizeof p51_r_n); memset(p51_r_found, 0, sizeof p51_r_found); memset(p51_r_cl, 0, sizeof p51_r_cl); memset(p51_r_new, 0, sizeof p51_r_new);
+  memset(p51_r_conf, 0, sizeof p51_r_conf); memset(p51_r_nopg, 0, sizeof p51_r_nopg); memset(p51_r_ov, 0, sizeof p51_r_ov); memset(p51_r_bad, 0, sizeof p51_r_bad);
+  memset(p51_n, 0, sizeof p51_n); memset(p51_hit, 0, sizeof p51_hit); memset(p51_tex, 0, sizeof p51_tex); memset(p51_rt, 0, sizeof p51_rt);
+  memset(p51_dist, 0, sizeof p51_dist); p51_pics = 0; memcpy(p51_inv0, p51_inv, sizeof p51_inv); p51_pgsw = p51_pgn = p51_pgpics = 0;
+}
+static int p51_pgdue;
+void xm_p51_pic(long a, long b, long c, long d, long e, long f, long g, long h, long i)   /* a picture begins (ge/gelive.c gl_begin) */
+{
+  if (p51_on < 0) p51_setup();
+  if (!p51_on) return;
+  const long v[9] = { a, b, c, d, e, f, g, h, i };
+  long w = gl_cen_vb / 100;
+  if (w != p51_win) { if (p51_win >= 0) p51_line(p51_win); p51_win = w; }
+  memcpy(p51_inv, v, sizeof v); if (!p51_haveinv) { memcpy(p51_inv0, v, sizeof v); p51_haveinv = 1; }
+  if (gl_cen_vb < p51_from || gl_cen_vb > p51_to) return;
+  p51_pics++; p51_pgdue = p51_pg;
+  p51_cur ^= 1;
+  for (int k = 0; k < 2; k++) for (int l = 0; l < P51_L; l++) memset(p51_set[k][l][p51_cur], 0, sizeof p51_set[k][l][p51_cur]);
+}
+static uint64_t p51_lt0[8], p51_lcl[8]; static uint32_t p51_lx[8]; static const void *p51_ld[8], *p51_lp[8]; static uint32_t p51_lds[8], p51_lnp[8];
+void xm_p51_tex(uint64_t k, uint32_t x, const uint64_t *gr, int ctxt, const void *d, uint32_t ds, const void *pl, uint32_t np)   /* a texture look-up inside a probed group (ge/gelive.c gl_tex_cb) */
+{
+  p51_mix(&p51_th, k); p51_mix(&p51_th, x);
+  if (p51_tn < 8) { p51_tk[p51_tn] = k; p51_lt0[p51_tn] = gr[0x06 + ctxt]; p51_lcl[p51_tn] = gr[0x08 + ctxt]; p51_lx[p51_tn] = x; p51_ld[p51_tn] = d; p51_lds[p51_tn] = ds; p51_lp[p51_tn] = pl; p51_lnp[p51_tn] = np; } p51_tn++;
+  if ((int64_t)k < 0) p51_tbad++;
+}
+/* gl51, texture identity from the libdg record (the reference reading A): a mesh packet's material pointer (desc+0x14 .. 0x1c, the REF
+   address of the record's GS block) gives TEX0 / CLAMP as data words of its A+D list; the archive (page) by the record's code at -0x0c
+   (page +0x328), its CLUT override +0x344, texels +0x33c, CLUT +0x340.  Per look-up: the group's effective record (the half's last sent,
+   by the call's T) whose TEX0 is the GS's at the look-up; the key (record, the page's three pointers) mapped to the cache's texture key
+   over the whole probe: a key met again with another texture key is a conflict */
+static uint32_t p51_eff[1024][3];             /* the material pointer last sent to VU address T + 0xe8 + 8 j */
+static uint32_t p51_pcode[64], p51_ppg[64], p51_pov[64], p51_ptx[64], p51_pcl[64]; static int p51_pn;
+#define P51_RK (1 << 17)
+static uint64_t p51_rk[P51_RK], p51_rv[P51_RK], p51_rt0v[P51_RK], p51_rch[P51_RK]; static long p51_rvb[P51_RK], p51_r_csame, p51_r_t0same;
+static uint64_t p51_chash(int i)   /* (tw3) the look-up's texture content: texels, palette, sizes */
+{ uint64_t h = 0xcbf29ce484222325ull ^ p51_lds[i] ^ (uint64_t)p51_lnp[i] << 40; const uint8_t *b = p51_ld[i];
+  if (b) for (uint32_t k = 0; k < p51_lds[i]; k++) h = (h ^ b[k]) * 0x100000001b3ull;
+  b = p51_lp[i]; if (b) for (uint32_t k = 0; k < 4 * p51_lnp[i]; k++) h = (h ^ b[k]) * 0x100000001b3ull;
+  return h; }
+static int p51_rec_ad(uint32_t m, int reg, uint64_t *v)   /* the A+D list at guest m: the data written to reg (1), else 0 */
+{
+  if (!lw_mem || (m & 0x1ffffffu) + 0x90 > lw_size) return 0;
+  const uint32_t *q = (const uint32_t *)(lw_mem + (m & 0x1ffffffu)); const uint32_t nreg = q[1] >> 28 ? q[1] >> 28 : 16, nl = (q[0] & 0x7fff) * nreg;
+  if (nl < 1 || nl > 7) return 0;
+  for (uint32_t k = 1; k <= nl; k++) { const uint32_t *d = q + 4 * k;
+    { const uint32_t ri = (k - 1) % nreg; if (((ri < 8 ? q[2] >> (4 * ri) : q[3] >> (4 * (ri - 8))) & 0xf) != 0xe) continue; }
+    if ((int)(d[2] & 0xff) == reg) { *v = d[0] | (uint64_t)d[1] << 32; return 1; } }
+  return 0;
+}
+static void p51_rec_check(int kind)
+{
+  const uint32_t T = xl_p51_top & 1023;
+  for (int i = 0; i < p51_tn && i < 8; i++) {
+    p51_r_n[kind]++;
+    uint32_t r = 0;
+    for (int j = 0; j < 3 && !r; j++) { uint64_t t0; const uint32_t m = p51_eff[T][j];
+      if (m && (p51_rec_ad(m, 0x06, &t0) || p51_rec_ad(m, 0x07, &t0)) && t0 == p51_lt0[i]) r = m; }
+    if (!r) { p51_r_bad[kind]++; if (p51_r_shown < 6) { p51_r_shown++; fprintf(stderr, "p51 rec: vb %ld kind %d look-up %d TEX0 %016llx not in the records %08x %08x %08x (T %03x)\n",
+              gl_cen_vb, kind, i, (unsigned long long)p51_lt0[i], p51_eff[T][0], p51_eff[T][1], p51_eff[T][2], T); } continue; }
+    p51_r_found[kind]++;
+    { uint64_t cl; if ((p51_rec_ad(r, 0x08, &cl) || p51_rec_ad(r, 0x09, &cl)) && cl == p51_lcl[i]) p51_r_cl[kind]++; }
+    const uint32_t code = (r & 0x1ffffffu) >= 0x10 ? *(const uint32_t *)(lw_mem + (r & 0x1ffffffu) - 0x0c) : 0;
+    int pi = -1; for (int k = 0; k < p51_pn; k++) if (p51_pcode[k] == code) { pi = k; break; }
+    if (pi < 0) p51_r_nopg[kind]++;
+    else if (p51_pov[pi]) p51_r_ov[kind]++;
+    uint64_t key = (uint64_t)r << 32 ^ (pi < 0 ? 0xffffffffu : p51_pov[pi]) ^ (pi < 0 ? 0 : (uint64_t)p51_ptx[pi] * 0x9e3779b1u) ^ (pi < 0 ? 0 : (uint64_t)p51_pcl[pi] << 7);
+    key ^= (uint64_t)(p51_lx[i] & 0xff) << 56;   /* (the look-up's lowest alpha is the texture's: kept with it) */
+    uint32_t h = (uint32_t)((key * 0x9e3779b97f4a7c15ull) >> 47);
+    for (int n = 0; n < P51_RK; n++, h = (h + 1) & (P51_RK - 1)) {
+      if (!p51_rk[h]) { p51_rk[h] = key | 1; p51_rv[h] = p51_tk[i]; p51_rt0v[h] = p51_lt0[i]; p51_rch[h] = p51_chash(i); p51_rvb[h] = gl_cen_vb; p51_r_new[kind]++; break; }
+      if (p51_rk[h] == (key | 1)) { if (p51_rv[h] != p51_tk[i]) { p51_r_conf[kind]++; const uint64_t ch = p51_chash(i);
+          if (ch == p51_rch[h]) p51_r_csame++; if (p51_lt0[i] == p51_rt0v[h]) p51_r_t0same++;
+          if (p51_r_shown < 24) { p51_r_shown++; fprintf(stderr, "p51 rec: vb %ld kind %d record %08x code %08x page %d: texture key changed %016llx -> %016llx,"
+            " TEX0 %016llx -> %016llx, content %s, last seen vb %ld, look-up %d minalpha/kind %03x\n", gl_cen_vb, kind, r, code, pi,
+            (unsigned long long)p51_rv[h], (unsigned long long)p51_tk[i], (unsigned long long)p51_rt0v[h], (unsigned long long)p51_lt0[i],
+            ch == p51_rch[h] ? "same" : "DIFFERS", p51_rvb[h], i, p51_lx[i]); }
+          p51_rv[h] = p51_tk[i]; p51_rt0v[h] = p51_lt0[i]; p51_rch[h] = ch; }
+        p51_rvb[h] = gl_cen_vb; break; }
+    }
+  }
+}
+/* gl51 (tw4): is each GS state of the group (xconv.c xc_gs, in order) a function of the group's records and its ordinal?  key (kind,
+   records, ordinal) -> the state without the screen's fields; the screen's fields (offset, scissor, FOGCOL) counted apart */
+extern uint64_t xc_p51_st[8], xc_p51_sc[8]; extern int xc_p51_n;
+#define P51_CK (1 << 16)
+static uint64_t p51_ck[P51_CK], p51_cst[P51_CK], p51_csc[P51_CK];
+static int p51_c_shown;
+static void p51_cook_check(int kind, uint32_t T_)
+{
+  for (int k = 0; k < xc_p51_n && k < 8; k++) {
+    p51_c_n[kind]++;
+    uint64_t key = 0x9e37 + (uint64_t)kind; for (int j = 0; j < 3; j++) key = (key ^ p51_eff[T_][j]) * 0x100000001b3ull;
+    key = (key ^ (uint64_t)k) * 0x100000001b3ull;
+    uint32_t h = (uint32_t)((key * 0x9e3779b97f4a7c15ull) >> 48);
+    int n = 0;
+    for (; n < P51_CK; n++, h = (h + 1) & (P51_CK - 1)) {
+      if (!p51_ck[h]) { p51_ck[h] = key | 1; p51_cst[h] = xc_p51_st[k]; p51_csc[h] = xc_p51_sc[k]; p51_c_new[kind]++; break; }
+      if (p51_ck[h] == (key | 1)) {
+        if (p51_cst[h] != xc_p51_st[k]) { p51_c_st[kind]++; p51_cst[h] = xc_p51_st[k];
+          if (p51_c_shown < 12) { p51_c_shown++; fprintf(stderr, "p51 cook: vb %ld kind %d records %08x %08x %08x ordinal %d: state changed\n", gl_cen_vb, kind,
+                                                       p51_eff[T_][0], p51_eff[T_][1], p51_eff[T_][2], k); } }
+        if (p51_csc[h] != xc_p51_sc[k]) { p51_c_sc[kind]++; p51_csc[h] = xc_p51_sc[k]; }
+        break; }
+    }
+    if (n == P51_CK) p51_c_over++;
+  }
+}
+static const uint8_t P51_GSR[] = { 0x00, 0x06, 0x07, 0x08, 0x09, 0x14, 0x15, 0x16, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x3b, 0x3d, 0x3f,
+                                   0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47, 0x48, 0x49, 0x4a, 0x4b, 0x4c, 0x4d, 0x4e, 0x4f };
+static uint64_t p51_gsin, p51_gsnf;
+static void p51_begin(void)
+{
+  const uint64_t *gr = xl_gs(); p51_gsin = 0x51;
+  for (unsigned i = 0; i < sizeof P51_GSR; i++) p51_mix(&p51_gsin, gr[P51_GSR[i]]);
+  p51_gsnf = 0x52; for (unsigned i = 0; i < sizeof P51_GSR; i++) if (P51_GSR[i] != 0x4c && P51_GSR[i] != 0x4d) p51_mix(&p51_gsnf, gr[P51_GSR[i]]);
+  xl_p51_ad = 0xad; xl_p51_nad = 0; p51_th = 0x7e; p51_tn = 0; p51_tbad = 0; xl_p51_in = 1; xc_p51_n = 0;
+}
+static const uint32_t *p51_ptr(uint32_t a, uint32_t n)   /* lw_nptr without its counts */
+{
+  const long i0 = lw_nat_in, o0 = lw_nat_out, p0 = lw_nat_part; const uint32_t *p = lw_nptr(a, n);
+  lw_nat_in = i0; lw_nat_out = o0; lw_nat_part = p0; return p;
+}
+static void p51_page_scan(void)   /* the page list (re/dg_objects.md 4): pages with a CLUT swap (+0x344) this picture */
+{
+  p51_pgdue = 0;
+  if (!lw_mem || lw_size < 0x2000000u) return;
+  uint32_t n = *(const uint32_t *)(lw_mem + 0x18e8f0); if (n > 64) return;
+  static int shown; long sw = 0;
+  for (uint32_t i = 0; i < n; i++) {
+    uint32_t pg = *(const uint32_t *)(lw_mem + 0x1e6820 + 4 * i) & 0x1ffffffu;
+    if (!shown && i < 4) fprintf(stderr, "p51 page list: count %u, entry %u = %08x\n", n, i, pg);
+    if (pg < 0x100000u || pg + 0x360 > lw_size) continue;
+    if (*(const uint32_t *)(lw_mem + pg + 0x344)) sw++;
+    if (i < 64) { p51_pcode[i] = *(const uint32_t *)(lw_mem + pg + 0x328); p51_ppg[i] = pg; p51_pov[i] = *(const uint32_t *)(lw_mem + pg + 0x344);
+      p51_ptx[i] = *(const uint32_t *)(lw_mem + pg + 0x33c); p51_pcl[i] = *(const uint32_t *)(lw_mem + pg + 0x340); }
+  }
+  p51_pn = n < 64 ? (int)n : 64;
+  shown = 1; p51_pgsw += sw; p51_pgn += n; p51_pgpics++;
+}
+/* the group just drawn (kind 0 ship: g a NatGrp; 1 people: a NatP6) */
+static void p51_end(int kind, const void *gp)
+{
+  xl_p51_in = 0;
+  if (p51_pgdue) p51_page_scan();
+  uint64_t rec = 0x11, blk = 0x22, str = 0x33, vu = 0x44, hy = 0x55;
+  const uint32_t T = xl_p51_top;
+  if (kind) {
+    const NatP6 *g = gp;
+    p51_mixb(&rec, g->mat, sizeof g->mat); p51_mixb(&rec, g->s, sizeof g->s); p51_mixb(&rec, g->n, 8); p51_mixb(&rec, g->hdr, sizeof g->hdr); p51_mix(&rec, g->mscal);
+    for (uint32_t k = 0; k <= 0x15; k++) p51_mixb(&blk, xl_vm_peek(T + k), 16);
+    for (int k = 0; k < 6; k++) if (g->s[k] && g->n[k] && g->n[k] <= 128) { const uint32_t *d = p51_ptr(g->s[k] & 0xfffffff0u, g->n[k]); if (d) p51_mixb(&str, d, 16u * g->n[k]); else p51_mix(&str, 0xbad); }
+    p51_mix(&hy, xl_vm_peek(T + 0x14)[1] & 0x710); p51_mix(&hy, g->mscal); p51_mixb(&hy, xl_vm_peek(T + 0x15), 16);
+  } else {
+    const NatGrp *g = gp;
+    p51_mix(&rec, g->mat); p51_mixb(&rec, g->s, sizeof g->s); p51_mixb(&rec, g->n, 4); p51_mixb(&rec, g->hdr, sizeof g->hdr); p51_mix(&rec, g->mscal);
+    for (uint32_t k = 0; k < 4; k++) p51_mixb(&blk, xl_vm_peek(T + k), 16);
+    p51_mixb(&blk, xl_vm_peek(T + 0x14), 16); p51_mixb(&blk, xl_vm_peek(T + 0x15), 16);
+    for (int k = 0; k < 3; k++) if (g->s[k] && g->n[k] && g->n[k] <= 128) { const uint32_t *d = p51_ptr(g->s[k] & 0xfffffff0u, g->n[k]); if (d) p51_mixb(&str, d, 16u * g->n[k]); else p51_mix(&str, 0xbad); }
+    p51_mix(&hy, g->mscal); p51_mixb(&hy, xl_vm_peek(T + 0x15), 16);
+  }
+  { const uint32_t T_ = T & 1023;   /* gl51: the records the half now holds, then the look-ups' records */
+    if (kind) { const NatP6 *g = gp; for (int j = 0; j < 3; j++) if (g->mat[j]) p51_eff[T_][j] = g->mat[j]; }
+    else { const NatGrp *g = gp; p51_eff[T_][0] = g->mat; p51_eff[T_][1] = p51_eff[T_][2] = 0; }
+    p51_rec_check(kind);
+    p51_cook_check(kind, T_); }
+  for (uint32_t k = 2; k < 6; k++) p51_mixb(&vu, xl_vm_peek(k), 16);
+  uint64_t L[P51_L];
+  L[3] = p51_th ^ 0x3333;
+  L[2] = p51_gsin; p51_mix(&L[2], xl_p51_ad); p51_mix(&L[2], hy);
+  L[1] = L[2]; p51_mix(&L[1], p51_th);
+  L[5] = xl_p51_ad ^ 0x5555; p51_mix(&L[5], hy); p51_mix(&L[5], p51_th);
+  L[4] = rec; p51_mix(&L[4], blk); p51_mix(&L[4], str); p51_mix(&L[4], vu);
+  L[0] = L[4]; p51_mix(&L[0], L[1]);
+  L[6] = p51_gsnf; p51_mix(&L[6], xl_p51_ad); p51_mix(&L[6], hy); p51_mix(&L[6], p51_th);
+  p51_n[kind]++; p51_tex[kind] += p51_tn; p51_rt[kind] += p51_tbad;
+  for (int l = 0; l < P51_L; l++) {
+    if (l == 3 && !p51_tn) { p51_hit[kind][l]++; continue; }   /* (no texture: nothing to look up) */
+    p51_hit[kind][l] += p51_has(p51_set[kind][l][p51_cur ^ 1], L[l]);
+    p51_dist[kind][l] += p51_put(p51_set[kind][l][p51_cur], L[l]);
+  }
+}
+#define P51_ON() (p51_on != 0 && p51_now())
+#else
+#define P51_ON() 0
+#define p51_begin() ((void)0)
+#define p51_end(k, g) ((void)0)
+#endif
 /* the groups of buffer b from *cur whose key is at or below RAM offset a (all of them: a = 0xffffffff), in order, to the translator.
    Returns the quadwords of the packet to step over (x86 shadow: the last group's own packet lies at a), else 0 */
 static inline __attribute__((always_inline)) uint32_t lw_nat(XmPic *x, int b, int *cur, uint32_t a)
@@ -109,7 +371,9 @@ static inline __attribute__((always_inline)) uint32_t lw_nat(XmPic *x, int b, in
     if (ns && --g_ns.cd <= 0) { g_ns.cd = 24 + (int)((g_ns.n * 5) & 15); g_ns.n++; g_ns.clk = x->nat_clk; g_ns.last = ME_CALLP(x->nat_clk)(); }   /* gl34: this group timed by stage */
     if (nr) xl_nr_group(i - i0);
     xl_f1_j = i - i0;
-    nge_walk_r(b, x->nat_rf[b], x->nat_i0[b], i); int rc = nat_p04_group(&g[i]); nge_walk_end();   /* native step 1: the group's reference (ge/nge.h),
+    const int p51 = P51_ON(); if (p51) p51_begin();   /* gl51 probe (x86) */
+    nge_walk_r(b, x->nat_rf[b], x->nat_i0[b], i); int rc = nat_p04_group(&g[i]); nge_walk_end();
+    if (p51) p51_end(0, &g[i]);   /* native step 1: the group's reference (ge/nge.h),
                                                      by its index in the whole array: g starts at the pending groups (nat_i0) */
     if (g_ns.clk) { NS_MARK(NS_END); g_ns.clk = 0; }
     if (rc == NATP_CORE) { x->nat_core++; nrt++; } else if (rc == NATP_FED) x->nat_fed++; else x->nat_bad++;
@@ -130,11 +394,21 @@ static void lw_nat6(XmPic *x, int b, int *cur, uint32_t lim)
 {
   const NatP6 *g = x->np6_g[b]; const int n = x->np6_n[b]; int i = *cur;
   if (i >= n || LW_K6(g[i]) > lim) return;
+  const int ns = x->ns_on && x->nat_clk;   /* gl50 (ge/natsplit.h NS_B6W): one np6 group in about NS_P_EVERY timed by stage */
+  const int n52 = (xl_m51 & 8) != 0;   /* gl52 N52 (ge/xlate.h xl_n52_group): the run ends with the call (xl_n52_end) */
   do {
-    nge_walk6r(x->np6_r[b], i); const int rc = nat_p06_group(&g[i]); nge_walk6_end();
+    const int ps = ns && --g_ns.p6cd <= 0;
+    if (ps) { g_ns.clk = g_ns.pclk = x->nat_clk; g_ns.tbo = NS_B6W; g_ns.last = ME_CALLP(x->nat_clk)(); }
+    const int p51 = P51_ON(); if (p51) p51_begin();   /* gl51 probe (x86) */
+    nge_walk6r(x->np6_r[b], i); const int rc = n52 ? nat_n52_group(&g[i]) : nat_p06_group(&g[i]); nge_walk6_end();   /* (gl52 N52) */
+    if (p51) p51_end(1, &g[i]);
+    if (ps) { NS_MARK(NS_END); g_ns.p6n++; g_ns.p6cd = NS_P_EVERY - 3 + (int)((g_ns.p6n * 3) & 7); g_ns.clk = 0; g_ns.tbo = 0; }
+    if (ns) g_ns.p6seen++;
     if (rc == NATP_CORE) x->np6_core++; else if (rc == NATP_FED) x->np6_fed++; else x->np6_bad++;
     i++;
   } while (i < n && LW_K6(g[i]) <= lim);
+  if (n52) { uint32_t c0 = 0; if (ns) c0 = ME_CALLP(x->nat_clk)();
+    xl_n52_end(); if (ns) { g_ns.n52e += (uint32_t)(ME_CALLP(x->nat_clk)() - c0); g_ns.n52en++; } }   /* (gl52: the run's end, timed apart) */
   x->np6_runs++; *cur = i;
 }
 static void lw_nat_end(XmPic *x, int b, int cur, int pcur, int plan)   /* the walk ends: a planned transfer's groups the tags did not reach, drawn now */
@@ -186,12 +460,55 @@ static void lw_ch_to(XmPic *x, int i)
   s->ch_last = t; s->ch_c0 = x->calls;
   if (i >= 0) s->ch_cur = i;
 }
+/* gl50 lever R (XmPic.r50; ge/xlate.h xl_r50_item): at the first item of the stage program met at the walk's tag (when no run is open),
+   the run of items from there (STCYCL 1 1 + STROW tags among them, done as they are) is read ahead, at most R50_MAX entries; from its
+   end back, an item whose 2q is at or below a later item's of the same TOPS half is marked: its quadwords are all written again before
+   the run ends, and nothing in between reads them (the items' call reads VU address 9 only; the converter does not convert entry
+   0x202008).  The walk then passes a marked item's three tags with xl_r50_item and walks every other tag as before.  r50_k: bit 0 the
+   half, bit 1 marked; r50_q 0 for a STROW tag */
+#define R50_MAX 512
+static uint32_t r50_a[R50_MAX], r50_d[R50_MAX]; static uint8_t r50_q[R50_MAX], r50_k[R50_MAX]; static int r50_n, r50_i;
+static void r50_seen(XlvMem *m, uint32_t a, uint32_t chcr, uint32_t q)   /* (the twin's capture) a passed item's seen calls, in the walk's order */
+{
+  for (int j = 0; j < 3; j++, a += 16) {
+    const uint32_t *t = lw_q(m, a), d = t[1] & 0x7ffffff0u, n = j == 0 ? 1 : j == 1 ? q : 0;
+    ME_CALLP(m->seen)(m->ctx, 1, a, (const uint8_t *)t, 1, chcr);
+    for (uint32_t i = 0; i < n; i++) ME_CALLP(m->seen)(m->ctx, 1, d + 16 * i, (const uint8_t *)lw_q(m, d + 16 * i), 0, chcr);
+  }
+}
+static void r50_scan(XmPic *x, const XlvMem *m, uint32_t a)
+{
+  uint32_t T[2]; int n = 0, par = 0, ni = 0, ns = 0, mx[2] = { -1, -1 };
+  r50_n = r50_i = 0;
+  if (!xl_r50_form(T)) { x->r50_n[5]++; return; }
+  while (n < R50_MAX) {
+    const uint32_t *ta = lw_q(m, a);
+    if (ta[0] == 0x30000001u && ta[2] == 0x05000000u && ta[3] == 0x6c018000u && !(ta[1] & 0x80000000u)) {
+      const uint32_t *tb = lw_q(m, a + 16), *tc = lw_q(m, a + 32), q = tb[0] & 0xffff;
+      if ((tb[0] & 0xffff0000u) != 0x30000000u || q < 1 || q > 127 || tb[2] != 0x05000001u || tb[3] != (0x6d008001u | q << 17) ||
+          (tb[1] & 0x80000000u) || tc[0] != 0x10000000u || tc[2] != 0x10000000u || tc[3] != 0x14000012u || T[par] + 2 * q >= 1024) break;
+      r50_a[n] = a; r50_d[n] = tb[1] & 0x7ffffff0u; r50_q[n] = (uint8_t)q; r50_k[n] = (uint8_t)par; par ^= 1; n++; ni++; a += 48; continue;
+    }
+    if (ta[0] == 0x10000001u && ta[2] == 0x01000101u && ta[3] == 0x30000000u) { r50_a[n] = a; r50_q[n] = 0; r50_k[n] = 0; n++; ns++; a += 32; continue; }
+    break;
+  }
+  int nk = 0;
+  for (int i = n - 1; i >= 0; i--) {
+    if (!r50_q[i]) continue;
+    const int h = r50_k[i] & 1, w = 2 * (int)r50_q[i];
+    if (w <= mx[h]) { r50_k[i] |= 2; nk++; } else mx[h] = w;
+  }
+  x->r50_n[0]++; x->r50_n[1] += ni; x->r50_n[3] += ns;
+  if (!nk) x->r50_n[4]++;
+  r50_n = n;   /* (with no item marked too: its entries are passed one by one, so the run is not read again from each of them) */
+}
 static void lw_walk(XmPic *x, uint32_t chcr, uint32_t madr, uint32_t qwc, uint32_t tadr, int lanes, uint32_t opt)   /* ge/xlive.c walk(), VIF1 */
 {
   XlvMem *m = x->m; uint32_t asp[2], nasp = 0, guard = 0;
   int nb = x->nat_b >= 0 ? x->nat_b : x->np6_b, ncur = 0, pcur = 0, nplan = nb >= 0;   /* native step 1; step 2: the people's (pcur) */
   const int non = (x->nat_n[0] | x->nat_n[1] | x->np6_n[0] | x->np6_n[1]) != 0 && (chcr & 0x40);
   m->transfers++; x->lw_tr++; lw_mem = m->mem; lw_spr = m->spr; lw_size = m->mem_size; lw_view = m->view;
+  r50_n = r50_i = 0;   /* gl50 lever R: a run never spans walks */
   if (((chcr >> 2) & 3) == 0) { lw_run(m, madr & ~0x80000000u, qwc, chcr); if (non) lw_nat_end(x, nb, 0, 0, nplan); return; }   /* normal mode: RAM only */
   if (qwc) {
     uint32_t id = (chcr >> 28) & 7;
@@ -215,6 +532,15 @@ static void lw_walk(XmPic *x, uint32_t chcr, uint32_t madr, uint32_t qwc, uint32
           lw_stop = ncur < x->nat_n[b] ? x->nat_g[b][ncur].key & (lw_size - 1) & ~15u : 0xffffffffu;
           if (pcur < x->np6_n[b] && LW_K6(x->np6_g[b][pcur]) < lw_stop) lw_stop = LW_K6(x->np6_g[b][pcur]);
           if (sk) { tadr += 16 * sk; guard += sk; continue; } } } }
+    if (x->r50 && !non && (chcr & 0x40)) {   /* gl50 lever R (r50_scan) */
+      if (r50_i >= r50_n && t[0] == 0x30000001u && t[2] == 0x05000000u && t[3] == 0x6c018000u) r50_scan(x, m, tadr);
+      if (r50_i < r50_n && tadr == r50_a[r50_i]) {
+        const int k = r50_i++;
+        if (r50_k[k] & 2) {   /* the item's three tags as lw_seen / lw_run would count them; its data not read */
+          const uint32_t q = r50_q[k];
+          if (m->seen) r50_seen(m, tadr, chcr, q);
+          xl_r50_item(q, r50_d[k]); m->tags += 3; m->qw += 1u + q; x->r50_n[2]++;
+          tadr += 48; guard += 3; continue; } } }
     if ((chcr & 0x40) && (t[2] & 0xffffff00u) == 0x01000100u) {   /* vif1_chain_fast's lane block */
       uint32_t nx, cl = t[2] & 0xff; int nt = 0, ln = 0; LwLoc s; memset(&s, 0, sizeof s);
       if (cl == 1) {
@@ -530,6 +856,7 @@ void xm_objects(XmPic *p, GuMap *map, TkCache *tk)
 void xm_switch(XmPic *p, uint32_t opt, uint32_t opt2)
 {
   int *s = p->sw, v;
+  p->r50 = (opt2 & OPT2_R50) != 0;   /* gl50 lever R (lw_walk) */
   if (p->follow & XM_F_REST) {
     if ((v = (opt & OPT_XL_VMUD) != 0) != s[XS_VMUD]) { xl_vm_mode(v); s[XS_VMUD] = v; }
     if ((v = (opt & OPT_XL_V48) != 0) != s[XS_V48]) { xl_ud_v48(v); s[XS_V48] = v; } }
@@ -571,7 +898,15 @@ void xm_on_call(void *ctx, const XlCall *c) { xm_call((XmPic *)ctx, c); }
 void xm_on_pass(void *ctx, const XlCall *c, int pass) { xm_pass((XmPic *)ctx, c, pass); }
 void xm_on_flush(void *ctx) { xm_flush((XmPic *)ctx); }
 void xm_on_prim(void *ctx, const GfGs *g, const GfDraw *d, const GfVtx *const *v, int n) { xm_prim((XmPic *)ctx, g, d, v, n); }
-void xm_install(XmPic *p) { xl_on_call(xm_on_call, p); xl_on_pass(xm_on_pass, p); xl_on_flush(xm_on_flush, p); xl_on_prim(xm_on_prim, p); }
+/* gl52 N52 (ge/xlate.h XlN52Fn): the frame's part of a native people group, as xm_call / xm_pass give a call to it (p->now) */
+static int xm_on_n52(void *ctx, int op, const XlCall *c, XlN52 *o)
+{
+  XmPic *p = ctx;
+  if (op == XL_N52_PRE) return p->now ? gl_n52(p->glf, op, c, o) : 2;
+  if (op == XL_N52_HOLD) { p->calls++; if (o->hr == 1) (void)gl_n52(p->glf, op, c, o); return 1; }
+  return gl_n52(p->glf, op, c, o);
+}
+void xm_install(XmPic *p) { xl_on_call(xm_on_call, p); xl_on_pass(xm_on_pass, p); xl_on_flush(xm_on_flush, p); xl_on_prim(xm_on_prim, p); xl_on_n52(xm_on_n52, p); }
 /* task #180: the GS map's n bytes at RAM key k (k + n within RAM) through a transfer's copy: in the copy, in RAM, or the pieces put
    together in one of four buffers (the map reads each at once) */
 const uint8_t *xv_ram(XmView *v, uint32_t k, uint32_t n)

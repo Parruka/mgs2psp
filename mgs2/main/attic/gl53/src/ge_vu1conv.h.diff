@@ -1,0 +1,9 @@
+--- t53/ge/vu1conv.h	2026-11-23 23:03:28.154162094 +0000
++++ t54/ge/vu1conv.h	2026-12-01 01:50:17.534892262 +0000
+@@ -303,4 +303,6 @@
+    outside one plane drop the segment.  Returns 2 (out: the two ends, colours times w as the PS2 holds them: it draws ftoi0(col / w +
+    0.0005)) or 0 (dropped) */
+ int vc_clip_seg(const VcCv in[2], VcCv out[2]);
++/* gl53 S53: vc_xform with pscale 32768 from quadword pointers (vu1conv.c) */
++void vc_xform_p(const uint32_t *const *mq, const uint32_t *fg, const uint32_t *k3, const uint32_t *s, const uint32_t *o, VcXform *x);
+ #endif

@@ -91,6 +91,10 @@ typedef struct XmPic {
   const uint32_t *np6_r[2];   /* step 2: each np6_g's references (ge/nge.h xc_nge_ref6), index for index: copied with the groups (ge/xme.c
                                  XME_P6ROFF), or the main CPU's for a walk it waits for; 0: none (today's path) */
   long np6_runs, np6_core, np6_fed, np6_bad, np6_late;
+  /* gl50 lever R (ge/xlme.c lw_walk; runtime/host_time.h OPT2_R50, set by xm_switch from the record's opt2): r50 1 in this record's walk.
+     r50_n: [0] runs of the stage program's items found, [1] their items, [2] items not walked (xlate.h xl_r50_item), [3] the runs'
+     STROW tags, [4] runs with no item to leave out, [5] items met where the translator was not in their form */
+  int r50; long r50_n[6];
 } XmPic;
 extern long lw_nh_n[3];             /* gl34 (ge/xlme.c lw_nptr_h): hinted look-ups, of them differing from lw_nptr's, checked */
 

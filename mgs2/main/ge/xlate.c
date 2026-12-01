@@ -10,6 +10,7 @@
 #include "me_rt.h"   /* task #149: -DMGS2_ME_SAFE (ME-safe calls) */
 #include "gsup.h"    /* gl34: gu_clut_load (xl_p04_fast) */
 #include "natsnap.h"   /* gl36: NatGrp (xl_nr_begin) */
+#include "natp06.h"   /* gl52: NatP6 (xl_n52_group) */
 #ifndef __psp__
 #include <stdlib.h>   /* gl36: getenv (the x86 debug line) */
 #endif
@@ -19,6 +20,12 @@
 #include "natsplit.h"   /* gl34: NS_MARK */
 
 static XlStats St;
+#ifndef __psp__
+/* gl51 memo probe (x86 twin only, ge/xlme.c xm_p51_*): while xl_p51_in, the A+D words a group kicks (path 1 quadwords, or the fast ship
+   path's material words) mixed into xl_p51_ad, and the call's T.  Reads only */
+int xl_p51_in; uint64_t xl_p51_ad; uint32_t xl_p51_top; long xl_p51_nad;
+#define P51_MIX(h, w) ((h) = ((h) ^ (uint64_t)(w)) * 0x100000001b3ull)
+#endif
 #ifdef XL_CENSUS
 #define XC(x) x
 #else
@@ -31,9 +38,15 @@ static GfGs F; static GfPrimFn prim_fn; static void *prim_ctx; static struct GuM
 
 /* ---- GS registers (A+D numbering) and the GIF ---- */
 static uint64_t gr[256];
+#ifndef __psp__
+static int m51_rec, m51_nr; static uint32_t m51_r[64]; static uint64_t m51_v[64];   /* gl51 M51 bit 2's check mode (kick_ad) */
+#endif
 static void gs_write(int r, uint64_t v)
 {
   r &= 0xff;
+#ifndef __psp__
+  if (m51_rec && m51_nr < 64) { m51_r[m51_nr] = (uint32_t)r; m51_v[m51_nr++] = v; } else if (m51_rec) m51_nr++;
+#endif
   if (r == 0x16 || r == 0x17) { const uint64_t M = 0xFFFFFFE003F00000ull; gr[r - 0x10] = (gr[r - 0x10] & ~M) | (v & M); }   /* TEX2: TEX0's CLUT fields */
   gr[r] = v;
 }
@@ -44,6 +57,9 @@ static int gif_qw(int path, const uint32_t *q, uint32_t src)
 {
   Gif *g = &G[path];
   xl_gs_gen++;   /* gl35 */
+#ifndef __psp__
+  if (xl_p51_in && path == 1) { for (int i_ = 0; i_ < 4; i_++) P51_MIX(xl_p51_ad, q[i_]); xl_p51_nad++; }   /* gl51 probe */
+#endif
   uint64_t lo = q[0] | (uint64_t)q[1] << 32, hi = q[2] | (uint64_t)q[3] << 32;
   F.path = path; XC(St.gq[path]++);
   if (!g->nloop) {
@@ -392,6 +408,54 @@ static int kick_vm(uint32_t qa)
   for (int k = 0; k < 1024; k++) if (gif_qw(1, vmq(qa + k), 0)) return 1;
   memset(&G[1], 0, sizeof G[1]); return 0;
 }
+/* gl51 M51 bit 2 (xlate.h xl_m51; attic/gl51/state.md 7): a lane call's A+D packet (a native group's: XlCall.rec) when it is one PACKED
+   GIF tag with EOP whose register descriptors are all A+D (0xe) or NOP (0xf), NLOOP x NREG 1 .. 64 quadwords (PRE: PRIM from the tag
+   as gif_qw writes it), with path 1 between packets: each A+D quadword's register
+   write in gif_qw's order (gf_packed 0xe = gf_reg, then gs_write, with xl_gs_gen and the counts as gif_qw moves them), then the path's
+   end state as gif_qw leaves it.  The same calls with the same values as kick_vm makes, without the GIF state machine.  Returns 0 (nothing
+   done: the caller takes kick_vm) for any other packet.  Check mode (xl_m51chk, x86 twin): kick_vm runs and gs_write's (register,
+   value) pairs, the path's end state and the generation are compared with what this path would have done (xl_m51_n) */
+int xl_m51, xl_m51chk; long xl_m51_n[8];
+static __attribute__((noinline)) int kick_ad(uint32_t qa)   /* noinline: kick_vm keeps gl50's two call sites (call, passes) */
+{
+  const uint32_t *t = vmq(qa); const uint64_t lo = t[0] | (uint64_t)t[1] << 32, hi = t[2] | (uint64_t)t[3] << 32;
+  const uint32_t nl = (uint32_t)(lo & 0x7fff), nr = (lo >> 60 & 15) ? (uint32_t)(lo >> 60 & 15) : 16, n = nl * nr; const int pre = (int)(lo >> 46 & 1);
+  uint32_t ad = 0;   /* bit j: descriptor j is A+D (else NOP) */
+  int ok = 1; for (uint32_t j = 0; j < nr; j++) { const uint32_t d = (uint32_t)(hi >> (4 * j) & 15); if (d == 0xe) ad |= 1u << j; else if (d != 0xf) ok = 0; }
+  if (G[1].nloop || !(lo >> 15 & 1) || (lo >> 58 & 3) || !ok || !nl || n > 64) { xl_m51_n[1]++;
+    xl_m51_n[G[1].nloop ? 7 : !ok ? 5 : 6]++; return 0; }
+#ifndef __psp__
+  if (xl_p51_in) { xl_m51_n[1]++; return 0; }   /* (the gl51 probe reads gif_qw's quadwords) */
+  if (xl_m51chk) {   /* the check mode: kick_vm, its writes recorded by gs_write, against this path's */
+    uint32_t g0 = xl_gs_gen; long t0 = St.gif_tags[1]; m51_nr = 0; m51_rec = 1;
+    const int kv = kick_vm(qa); m51_rec = 0;
+    int w = pre, bad = !kv || xl_gs_gen - g0 != n + 1 || St.gif_tags[1] - t0 != 1 || G[1].nloop || G[1].eop != 1 || G[1].flg
+              || G[1].nreg != (int)nr || G[1].regs != hi || G[1].ri || (pre && (m51_r[0] != 0 || m51_v[0] != (lo >> 47 & 0x7ff)));
+    for (uint32_t k = 0; !bad && k < n; k++) { if (!(ad >> (k % nr) & 1)) continue;
+      const uint32_t *q = vmq(qa + 1 + k);
+      bad = w >= 64 || m51_r[w] != (q[2] & 0xff) || m51_v[w] != (q[0] | (uint64_t)q[1] << 32); w++; }
+    if (m51_nr != w) bad = 1;
+    xl_m51_n[2]++; if (bad) xl_m51_n[3]++; if (pre) xl_m51_n[4]++;
+    return kv ? 1 : -1;
+  }
+#endif
+  xl_gs_gen++; F.path = 1; XC(St.gq[1]++);   /* the tag (PRE: PRIM from it, as gif_qw) */
+  if (pre) { gs_write(0x00, lo >> 47 & 0x7ff); gf_reg(&F, 0x00, lo >> 47 & 0x7ff); xl_m51_n[4]++; }
+  St.gif_tags[1]++; ME_BEAT();
+  for (uint32_t k = 0, j = 0; k < n; k++) {
+    xl_gs_gen++; XC(St.gq[1]++);
+    if (ad >> j & 1) { const uint32_t *q = vmq(qa + 1 + k); const int r = (int)(q[2] & 0xff); const uint64_t v = q[0] | (uint64_t)q[1] << 32;
+      gf_reg(&F, r, v); gs_write(r, v); }
+    else (void)vmq(qa + 1 + k);   /* a NOP: gif_qw reads it (vmq decodes a pending quadword) */
+    if (++j == nr) j = 0;
+  }
+  Gif *g = &G[1]; g->nloop = 0; g->eop = 1; g->flg = 0; g->nreg = (int)nr; g->regs = hi; g->ri = 0;
+  xl_m51_n[0]++;
+  return 1;
+}
+static inline int kick_m51(uint32_t qa, int rec)   /* one kick_vm call: GCC inlines it as in gl50 */
+{ if ((xl_m51 & 2) && rec) { const int k = kick_ad(qa); if (k) return k > 0; }
+  return kick_vm(qa); }
 /* entry names: the guest address the micro code was uploaded from.  P04 entry X is 0x1983e0 + X + 8 * (X >> 11) (one 8-byte MPG
    command per 2 KB chunk); P06 is uploaded from 0x19fe08, P07 from 0x1a31e0, P09 from 0x1a8148, P01 from 0x194478, the stage program
    from 0x201f78 */
@@ -450,7 +514,7 @@ static void passes(const XlCall *c, int kind)
   static const struct { uint32_t bits; int off; } P[2] = { { 0x10, 0xf0 }, { 0x700, 0xf8 } };
   uint32_t y = kind == 2 ? vmq(c->top)[3] : vmq(c->top + 0x14)[1];
   for (int k = 0; k < 2; k++) if (y & P[k].bits) {
-    St.ad_kicks++; if (!kick_vm((c->top + P[k].off) & 0x3ff)) St.ad_bad++;
+    St.ad_kicks++; if (!kick_m51((c->top + P[k].off) & 0x3ff, c->rec != 0)) St.ad_bad++;   /* gl51 M51 bit 2 */
     if (pass_fn) ME_CALLP(pass_fn)(pass_ctx, c, k + 2);
   }
 }
@@ -469,6 +533,9 @@ static void call(uint32_t pc, int cont, const XlRec *rec)
   XlCall c; memset(&c, 0, sizeof c);
   xl_gs_gen++;   /* gl35 */
   c.pc = pc; c.cont = cont; c.top = V.tops; c.itop = V.itops; c.src = usrc; usrc = 0;
+#ifndef __psp__
+  xl_p51_top = c.top;   /* gl51 probe */
+#endif
   if (V.dbf) { V.dbf = 0; V.tops = V.base; } else { V.dbf = 1; V.tops = V.base + V.ofst; }
   if (cont) { const XlRule *p = rule_of(last_entry); c.entry = p ? p->cont : 0; }
   else c.entry = last_entry = VPsrc[pc & 2047];
@@ -481,7 +548,7 @@ static void call(uint32_t pc, int cont, const XlRec *rec)
   XC(if (i < 64) St.ent_uq[i] += St.uq_open; St.uq_open = 0);
   if (r && r->ad >= 0) {
     c.ad_qa = (r->ad + (r->ad_abs ? 0 : c.top)) & 0x3ff; St.ad_kicks++;
-    if (!kick_vm(c.ad_qa)) St.ad_bad++;
+    if (!kick_m51(c.ad_qa, rec != 0)) St.ad_bad++;   /* gl51 M51 bit 2 */
     c.ad = 1;
   }
   NS_MARK(NS_AD);
@@ -927,6 +994,9 @@ int xl_p04_fast(const XlP04 *g)
   if (ud_n + 3 > UD_N || (rc_dirty && rc_n == RC_N)) { xl_nf_n[6]++; return 0; }
   if (G[1].nloop) { xl_nf_n[7]++; return 0; }
   xl_nf_n[0]++;
+#ifndef __psp__
+  if (xl_p51_in) { for (uint32_t i_ = 0; i_ < 4 * (1 + nl); i_++) P51_MIX(xl_p51_ad, mat[i_]); xl_p51_nad += 1 + nl; xl_p51_top = T; }   /* gl51 probe */
+#endif
   static XlRec R H39;
   const int kp = g->keep; xl_keep_bits = kp;   /* gl35 */
   /* gl36 (xl_nr_*): the group's reuse bits in a replayed run (XR_SKIP outside the S set, XR_BOX with a kept box), or its notes in a
@@ -1059,6 +1129,7 @@ int xl_p04_fast(const XlP04 *g)
 }
 /* sb2, Stage B lane 2 (xlate.h) */
 long xl_lane_groups[5];
+static XlRec p06R H39;   /* the record lane 2's calls take (gl52: file scope, N52 keeps it as today's path) */
 int xl_lane_p06(const uint32_t *t, uint32_t tadr, int q0, const uint32_t *const *dp)
 {
   int nr = 9 + q0; const uint32_t *cn = t + 4 * nr;
@@ -1066,27 +1137,260 @@ int xl_lane_p06(const uint32_t *t, uint32_t tadr, int q0, const uint32_t *const 
   { int cl = V.cl, wl = V.wl, ok = 1; V.cl = 6; V.wl = 1;   /* the streams' UNPACKs as xl_vif1_span would test them (the V4-32 ones always wait) */
     for (int j = q0 + 3; j < nr; j++) if (dp[j] && !ud_ok(t[4 * j + 3])) ok = 0;
     V.cl = cl; V.wl = wl; if (!ok) return 0; }
-  static XlRec R H39;
   NS_PMARK(NS_PTR);   /* gl38: the people split */
   for (int j = 0; j < nr; j++) {   /* each slot: its TTE words (STCYCL, then the UNPACK or a NOP), then a sent slot's data, all waiting */
     const uint32_t *g = t + 4 * j; int s = j - q0 - 3;   /* s: stream slot 0 .. 5 (A .. F); below 0 the constant block and the materials */
     St.cmds[1]++; V.cl = (int)(g[2] & 0xff); V.wl = (int)(g[2] >> 8 & 0xff);
-    if (!dp[j]) { St.words += 2; St.cmds[0]++; if (s >= 0) R.p[s] = 0; continue; }   /* not sent: a CNT of 0, STCYCL and a NOP */
+    if (!dp[j]) { St.words += 2; St.cmds[0]++; if (s >= 0) p06R.p[s] = 0; continue; }   /* not sent: a CNT of 0, STCYCL and a NOP */
     uint32_t w = g[3], nw = 4 * (g[0] & 0xffff); int c = (int)(w >> 24 & 0x7f);
     St.words += 2 + nw; St.cmds[c]++; XC(St.wd[c] += nw);
     up_census(w); if (s < 0) { ud_eager(w, dp[j], nw); continue; }   /* sb8: the block and the materials at once */
     ud_new(w, dp[j], nw);
-    { const Ud *d = &UD[ud_n - 1]; R.p[s] = d->p; R.num[s] = d->num; R.kind[s] = (uint8_t)ud_kind(d); }
+    { const Ud *d = &UD[ud_n - 1]; p06R.p[s] = d->p; p06R.num[s] = d->num; p06R.kind[s] = (uint8_t)ud_kind(d); }
   }
   St.words += 10; St.cmds[1]++; V.cl = V.wl = 1; St.cmds[0x6c]++; XC(St.wd[0x6c] += 4);   /* the CNT: STCYCL, the header's UNPACK and data */
   up_census(cn[3]); ud_eager(cn[3], cn + 4, 4);   /* sb8: the header at once */
   vsrc0 = tadr + 16 * (uint32_t)nr + 16; usrc = 0;
-  memcpy(R.row, V.row, 16); R.lane = 2;
+  memcpy(p06R.row, V.row, 16); p06R.lane = 2;
   vcmd = cn[8]; vn = 0; dqn = 0; St.cmds[0x14]++;
   NS_PMARK(NS_REG);
-  call(cn[8] & 0xffff, 0, &R);
+  call(cn[8] & 0xffff, 0, &p06R);
   St.cmds[0x00] += 3; vcmd = 0;   /* the three NOPs */
   xl_lane_groups[2]++;
+  return 1;
+}
+
+/* ---- gl52 N52 (xlate.h; attic/gl52/state.md 1): a people group drawn without the VIF, the VU memory model and the GIF ---- */
+long xl_n52_gofs, xl_n52_n[XL_N52_NN];
+static XlN52Fn n52_fn; static void *n52_ctx;
+void xl_on_n52(XlN52Fn fn, void *ctx) { n52_fn = fn; n52_ctx = ctx; }
+#define N5S_N 8
+typedef struct { const uint32_t *p; uint32_t w, nw, age; } N5W;   /* a write the run left out: the UNPACK, its data, its place in time */
+typedef struct {
+  uint32_t T; int on;
+  N5W blk, mat[3], hdr;       /* the half's last of each in the run (p 0: none) */
+  N5W st[6][N5S_N]; int ns[6];   /* each stream's writes no later one covers, oldest first (their counts fall) */
+  uint32_t hdrw[4];           /* the last header's words */
+} N5H;
+static N5H n5h[2]; static int n5_run; static uint32_t n5_age, n5g_nr, n5g_hi_lo, n5g_hi_hi; static int n5g_set;
+#define N5C_N 32
+static struct { uint64_t t0, tc, key; } n5c[N5C_N]; static int n5c_n;   /* the CLUT loads waiting: TEX0, TEXCLUT (CSM 2; else 0), the key */
+static uint64_t n5_lk, n5_lc; static uint32_t n5_lg; static long n5_ll; static int n5_lv;   /* the CLUT buffer's last load (made or waiting): its
+   TEX0 CLUT and PSM bits, TEXCLUT, the texture sources' generation then; the loads made at the last run's end; n5_lv 1: known */
+static uint32_t n5_gen(void) { const GuStats *u = gu_stats(F.up); return (uint32_t)(u->xfers + u->xfer_local + u->drawn + u->dt_fail); }   /* (texcache.c uf_gen) */
+static uint8_t n5d_real, n5d_ord[2]; static int n5d_n;   /* the contexts drawn in the run: at their place; in order of their last draw */
+static const uint64_t N5_CM = 0xFFFFFFE003F00000ull;   /* TEX0's CLUT and PSM bits (TEX2's) */
+static int n5_idx(int psm) { return psm == 0x13 || psm == 0x14 || psm == 0x1b || psm == 0x24 || psm == 0x2c; }   /* T8 T4 T8H T4HL T4HH */
+static N5H *n5_find(uint32_t T) { if (!n5_run) return 0; for (int i = 0; i < 2; i++) if (n5h[i].on && n5h[i].T == T) return &n5h[i]; return 0; }
+/* quadword q of material j as the VU memory holds it at the call: the group's own, the half's last in the run, else the VU memory's */
+static inline const uint32_t *n5_mq(const N5H *h, const uint32_t *sent, uint32_t T, int j, uint32_t q)
+{ return sent ? sent + 4 * q : h && h->mat[j].p ? h->mat[j].p + 4 * q : vmq(T + 0xe8 + 8 * (uint32_t)j + q); }
+static inline const uint32_t *n5_bq(const N5H *h, const uint32_t *sent, uint32_t T, uint32_t q)
+{ return sent ? sent + 4 * q : h && h->blk.p ? h->blk.p + 4 * q : vmq(T + q); }
+/* 1: kick_vm takes material j's packet as one PACKED tag of A+D and NOP descriptors with EOP inside its 8 quadwords, no vertex, transfer
+   or HWREG register in it */
+static int n5_adok(const N5H *h, const uint32_t *sent, uint32_t T, int j)
+{
+  const uint32_t *t = n5_mq(h, sent, T, j, 0); const uint64_t lo = t[0] | (uint64_t)t[1] << 32, hi = t[2] | (uint64_t)t[3] << 32;
+  const uint32_t nl = (uint32_t)(lo & 0x7fff), nr = (lo >> 60 & 15) ? (uint32_t)(lo >> 60 & 15) : 16, n = nl * nr;
+  if (!(lo >> 15 & 1) || (lo >> 58 & 3) || !nl || n > 7) return 0;
+  for (uint32_t k = 0; k < n; k++) { const uint32_t d = (uint32_t)(hi >> (4 * (k % nr)) & 15);
+    if (d == 0xf) continue;
+    if (d != 0xe) return 0;
+    const uint32_t r = n5_mq(h, sent, T, j, 1 + k)[2] & 0xff;
+    if ((r >= 0x01 && r <= 0x05) || r == 0x0a || r == 0x0c || r == 0x0d || r == 0x53 || r == 0x54) return 0; }
+  return 1;
+}
+/* VU quadwords a .. a + len - 1 and b .. b + blen - 1 (mod 1024) meet */
+static inline int n5_meet(uint32_t a, uint32_t len, uint32_t b, uint32_t blen) { return ((b - a) & 1023) < len || ((a - b) & 1023) < blen; }
+void xl_n52_clut(void)   /* the waiting CLUT loads, each as gf_reg would have made it (its TEX0 and TEXCLUT), in their order */
+{
+  if (!n5c_n) return;
+  uint64_t g[0x1d]; xl_n52_n[N52_TFLUSH]++;
+  for (int i = 0; i < n5c_n; i++) { g[0x06] = n5c[i].t0; g[0x1c] = n5c[i].tc; gu_clut_load(F.up, g, 0); xl_n52_gofs--; xl_n52_n[N52_CDONE]++; }
+  n5c_n = 0;
+}
+/* TEX0 of context c just written (TEX0 or TEX2's merge) in pass k's packet: gf_reg's CLUT load, CLD 1 .. 3 left waiting */
+static __attribute__((noinline)) void n5_clut(int c, XlN52 *o, int k)
+{
+  const uint64_t t0 = F.gr[0x06 + c]; const int cld = (int)(t0 >> 61 & 7);
+  if (!n5_idx((int)(t0 >> 20 & 63)) || !cld || cld > 5) return;
+  const uint64_t tc = (t0 >> 55 & 1) ? F.gr[0x1c] & 0x3fffff : 0, key = t0 & N5_CM;
+  if (cld >= 4) {   /* by CBP0 / CBP1: after the waiting ones */
+    xl_n52_clut(); const long l0 = gu_stats(F.up)->loads; gu_clut_load(F.up, F.gr, c); xl_n52_n[N52_C45]++;
+    if (gu_stats(F.up)->loads != l0) { n5_lk = key; n5_lc = tc; n5_lg = n5_gen(); n5_lv = 1; }
+    (void)o; (void)k; return; }
+  int i; for (i = 0; i < n5c_n && (n5c[i].key != key || n5c[i].tc != tc); i++) {}
+  if (i < n5c_n) { for (; i + 1 < n5c_n; i++) n5c[i] = n5c[i + 1]; n5c_n--; }
+  else if (n5c_n == N5C_N) xl_n52_clut();
+  n5c[n5c_n].t0 = t0; n5c[n5c_n].tc = tc; n5c[n5c_n].key = key; n5c_n++;
+  xl_n52_gofs++; xl_n52_n[N52_CREQ]++;
+  n5_lk = key; n5_lc = tc; n5_lg = n5_gen(); n5_lv = 1; (void)o; (void)k;
+}
+int xl_n52_cov(const XlN52 *o, int k, const uint64_t *gr, int ctxt)
+{
+  const uint64_t t0 = gr[0x06 + ctxt];
+  if (!n5_idx((int)(t0 >> 20 & 63))) return 1;
+  (void)o; (void)k;
+  return n5_lv && n5_lk == (t0 & N5_CM) && n5_lc == ((t0 >> 55 & 1) ? gr[0x1c] & 0x3fffff : 0) && n5_lg == n5_gen();
+}
+static __attribute__((noinline)) void n5_drew_end(void)   /* the contexts drawn in the run, once more each in the order of their last draw */
+{
+  for (int i = 0; i < n5d_n; i++) gf_drew(&F, 1 << n5d_ord[i]);
+  xl_n52_n[N52_DEND] += n5d_n; n5d_n = 0; n5d_real = 0;
+}
+static void n5_drew(int dctx)
+{
+  if (!F.up) return;
+  for (int c = 0; c < 2; c++) if (dctx >> c & 1) {
+    if (!(n5d_real >> c & 1)) { gf_drew(&F, 1 << c); n5d_real |= (uint8_t)(1 << c); xl_n52_n[N52_DREAL]++; }
+    if (n5d_n && n5d_ord[n5d_n - 1] == c) continue;
+    if (n5d_n == 2 || (n5d_n == 1 && n5d_ord[0] == c)) { n5d_ord[0] = n5d_ord[1]; n5d_n--; }
+    n5d_ord[n5d_n++] = (uint8_t)c;
+  }
+}
+/* material j's A+D packet into the GS registers and the front, as kick_vm (gif_qw's order: gf_reg, then gs_write); pass k's */
+static void n5_ad(const N5H *h, const uint32_t *sent, uint32_t T, int j, XlN52 *o, int k)
+{
+  const uint32_t *t = n5_mq(h, sent, T, j, 0); const uint64_t lo = t[0] | (uint64_t)t[1] << 32, hi = t[2] | (uint64_t)t[3] << 32;
+  const uint32_t nl = (uint32_t)(lo & 0x7fff), nr = (lo >> 60 & 15) ? (uint32_t)(lo >> 60 & 15) : 16, n = nl * nr;
+  xl_gs_gen++; F.path = 1; St.gif_tags[1]++; St.ad_kicks++;
+  if (lo >> 46 & 1) { gs_write(0x00, lo >> 47 & 0x7ff); gf_reg(&F, 0x00, lo >> 47 & 0x7ff); }
+  for (uint32_t q = 0; q < n; q++) {
+    if ((hi >> (4 * (q % nr)) & 15) != 0xe) continue;
+    const uint32_t *w = n5_mq(h, sent, T, j, 1 + q); const int r = (int)(w[2] & 0xff); const uint64_t v = w[0] | (uint64_t)w[1] << 32;
+    if (n5d_n && ((r >= 0x40 && r <= 0x41) || (r >= 0x47 && r <= 0x48) || (r >= 0x4c && r <= 0x4f)) && F.gr[r] != v) { n5_drew_end(); xl_n52_n[N52_DREG]++; }
+    if (r == 0x06 || r == 0x07 || r == 0x16 || r == 0x17) {   /* gf_reg without its CLUT load (n5_clut) */
+      if (r & 0x10) F.gr[r - 0x10] = (F.gr[r - 0x10] & ~N5_CM) | (v & N5_CM);
+      F.gr[r] = v; F.dirty = 1;
+      if (F.up) n5_clut(r & 1, o, k);
+    } else gf_reg(&F, r, v);
+    gs_write(r, v);
+  }
+  xl_gs_gen += n; n5g_set = 1; n5g_nr = nr; n5g_hi_lo = (uint32_t)hi; n5g_hi_hi = (uint32_t)(hi >> 32);
+}
+static void n5_begin(void)
+{
+  memset(n5h, 0, sizeof n5h); n5_age = 0; n5c_n = 0; xl_n52_gofs = 0; n5d_n = 0; n5d_real = 0; n5g_set = 0; n5_run = 1; xl_n52_n[N52_RUNS]++;
+  if (!F.up || gu_stats(F.up)->loads != n5_ll) n5_lv = 0;   /* a load since the last run's end: the buffer's last load not known */
+}
+void xl_n52_end(void)
+{
+  if (!n5_run) return;
+  n5_run = 0;
+  /* the VU memory: each write no later one covers, oldest first */
+  const N5W *w[2 * (5 + 6 * N5S_N)]; uint32_t wt[2 * (5 + 6 * N5S_N)]; int n = 0;
+  for (int i = 0; i < 2; i++) { N5H *h = &n5h[i]; if (!h->on) continue;
+    if (h->blk.p) { w[n] = &h->blk; wt[n++] = h->T; }
+    for (int j = 0; j < 3; j++) if (h->mat[j].p) { w[n] = &h->mat[j]; wt[n++] = h->T; }
+    for (int k = 0; k < 6; k++) for (int e = 0; e < h->ns[k]; e++) { w[n] = &h->st[k][e]; wt[n++] = h->T; }
+    if (h->hdr.p) { w[n] = &h->hdr; wt[n++] = h->T; } }
+  for (int i = 1; i < n; i++) for (int j = i; j > 0 && w[j]->age < w[j - 1]->age; j--) {
+    const N5W *x = w[j]; w[j] = w[j - 1]; w[j - 1] = x; uint32_t y = wt[j]; wt[j] = wt[j - 1]; wt[j - 1] = y; }
+  const uint32_t tops = V.tops;
+  for (int i = 0; i < n; i++) {
+    V.tops = wt[i];
+    if ((w[i]->w >> 24 & 0x7f) == 0x6c) { V.cl = V.wl = 1; ud_eager(w[i]->w, w[i]->p, w[i]->nw); } else { V.cl = 6; V.wl = 1; ud_new(w[i]->w, w[i]->p, w[i]->nw); } }
+  V.tops = tops; V.cl = V.wl = 1; vcmd = 0; vn = 0; dqn = 0; xl_n52_n[N52_VU] += n;
+  if (n5g_set) { Gif *g = &G[1]; g->nloop = 0; g->eop = 1; g->flg = 0; g->nreg = (int)n5g_nr; g->regs = n5g_hi_lo | (uint64_t)n5g_hi_hi << 32; g->ri = 0; F.path = 1; }
+  xl_n52_clut();
+  if (F.up) n5_ll = gu_stats(F.up)->loads;
+  n5_drew_end();
+  if (n52_fn) ME_CALLP(n52_fn)(n52_ctx, XL_N52_END, 0, 0);
+  xl_n52_gofs = 0; xl_vm_wgen++; xl_gs_gen++;
+}
+void xl_n52_img(const XlN52 *o, uint32_t (*img)[4], int skin, int p3)
+{
+  /* (xconv.c hi_io's places: img[i] from block quadword q, or VU address T + q; 0x80 | a: VU address a; 0xfe, 0xff: material 2's 6, 7) */
+  static const uint8_t Q[27] = { 0x82, 0x83, 0x84, 0x85, 0, 1, 2, 3, 4, 5, 6, 0xff, 8, 9, 10, 11, 12, 13, 14, 15, 0x10, 0x11, 0x12, 0xff, 0xff, 0xfe, 0xff };
+  const uint32_t T = o->T, n = p3 ? 27 : 20;
+  for (uint32_t i = 0; i < n; i++) {
+    const uint32_t q = Q[i]; const uint32_t *s;
+    if (i == 11 || i == 23 || i == 24 || (i >= 16 && i < 20 && !skin) || (i >= 20 && i < 25 && !p3)) continue;
+    if (q & 0x80 && q < 0xfe) s = vmq(q & 0x7f);
+    else if (q >= 0xfe) s = o->mat[2] ? o->mat[2] + 4 * (q - 0xf8) : vmq(T + q);
+    else s = o->blk ? o->blk + 4 * q : vmq(T + q);
+    memcpy(img[i], s, 16);
+  }
+  memcpy(img[24], o->hdr, 16);
+}
+/* the group (ge/natp06.h NatP6; dp: the pointers of its sent slots as nat_p06_group makes them) */
+int xl_n52_group(const void *g6, const uint32_t *const *dp)
+{
+  const NatP6 *g = (const NatP6 *)g6; const int q0 = (g->flags & NP6G_FULL) != 0;
+  if (!n52_fn) return 0;
+#define N5R(why) do { xl_n52_n[N52_REF]++; xl_n52_n[why]++; return 0; } while (0)
+  if (vleft || V.mode || !ud_eager_on) N5R(N52_R_VIF);
+  if (G[1].nloop) N5R(N52_R_PATH);
+  const uint32_t pc = g->mscal & 0xffff, entry = VPsrc[pc & 2047];
+  if (entry != 0x19fe08u && entry != 0x1a0160u && entry != 0x1a0540u && entry != 0x1a08c0u) N5R(N52_R_ENTRY);
+  const uint32_t T = V.tops, T2 = V.dbf ? V.base : V.base + V.ofst, hy = g->hdr[1];
+  const N5H *h = n5_find(T);
+  const uint32_t *bp = q0 ? dp[0] : 0, *mp[3];
+  for (int j = 0; j < 3; j++) mp[j] = dp[q0 + j];
+  /* the streams: as xl_lane_p06's test and ud_new would take them; their quadwords clear of both halves' constants and of 0 .. 63 */
+  uint32_t sw[6], sn[6], ext = 0; uint8_t kd[6]; int sent = 0;
+  { const int cl = V.cl, wl = V.wl; int ok = 1; V.cl = 6; V.wl = 1;
+    for (int k = 0; k < 6; k++) { const uint32_t *p = dp[q0 + 3 + k]; if (!p) continue;
+      const uint32_t nq = g->n[k], v2 = k >= 2 && k <= 4;
+      sw[k] = (v2 ? NP6T_V2 | ((4 * nq) & 0xffu) << 16 : NP6T_V4 | ((2 * nq) & 0xffu) << 16) + (uint32_t)k;
+      if (!ud_ok(sw[k])) ok = 0;
+      sn[k] = (sw[k] >> 16) & 0xff; if (!sn[k]) sn[k] = 256;
+      { Ud d; memset(&d, 0, sizeof d); d.fmt = (uint8_t)(sw[k] >> 24 & 0x1f); d.md = (uint8_t)(sw[k] >> 14 & 1); d.cl = 6; d.wl = 1; d.mask = V.mask; d.num = (uint16_t)sn[k];
+        kd[k] = (uint8_t)ud_kind(&d); }
+      const uint32_t e = (uint32_t)k + 6 * (sn[k] - 1) + 1; if (e > ext) ext = e;
+      sent |= 1 << k;
+      if (h && h->ns[k] == N5S_N && ((h->st[k][N5S_N - 1].w >> 16 & 0xff) ? (h->st[k][N5S_N - 1].w >> 16 & 0xff) : 256) > sn[k]) ok = -1; }
+    V.cl = cl; V.wl = wl;
+    if (!ok) N5R(N52_R_UD);
+    if (ok < 0) N5R(N52_R_STACK); }
+  if (ext && (ext >= 1024 || n5_meet(T + 0x100, ext, 0, 64) || n5_meet(T + 0x100, ext, T, 0x18) || n5_meet(T + 0x100, ext, T + 0xe8, 0x18)
+              || n5_meet(T + 0x100, ext, T2, 0x18) || n5_meet(T + 0x100, ext, T2 + 0xe8, 0x18))) N5R(N52_R_AREA);
+  if (!n5_adok(h, mp[0], T, 0) || ((hy & 0x10) && !n5_adok(h, mp[1], T, 1)) || ((hy & 0x700) && !n5_adok(h, mp[2], T, 2))) N5R(N52_R_AD);
+  /* the call as call() gives it, its record as xl_lane_p06 leaves it */
+  XlRec rec = p06R;
+  for (int k = 0; k < 6; k++) if (sent >> k & 1) { rec.p[k] = dp[q0 + 3 + k]; rec.num[k] = (uint16_t)sn[k]; rec.kind[k] = kd[k]; } else rec.p[k] = 0;
+  memcpy(rec.row, V.row, 16); rec.lane = 2;
+  XlCall c; memset(&c, 0, sizeof c);
+  c.entry = entry; c.pc = pc; c.top = T; c.itop = V.itops; c.ad = 1; c.ad_qa = (T + 0xe8) & 0x3ff; c.tag_qa = (T + 0x15) & 0x3ff; c.vm = VM; c.gr = gr; c.rec = &rec; c.lane = 2;
+  XlN52 o; memset(&o, 0, sizeof o);
+  o.entry = entry; o.T = T; o.hy = hy; o.n = g->hdr[0] & 0xffff; o.hdr = g->hdr;
+  const int hr = ME_CALLP(n52_fn)(n52_ctx, XL_N52_PRE, &c, &o);
+  if (!hr) N5R(N52_R_HOST);
+#undef N5R
+  o.hr = hr; if (hr == 2) xl_n52_n[N52_NOW]++;
+  /* commit: the writes kept for the run's end, the double buffer, the record */
+  if (!n5_run) n5_begin();
+  N5H *H = n5_find(T); if (!H) { H = !n5h[0].on ? &n5h[0] : &n5h[1]; memset(H, 0, sizeof *H); H->on = 1; H->T = T; }
+  if (bp) { H->blk.p = bp; H->blk.w = NP6T_BLK; H->blk.nw = 4 * 24; H->blk.age = ++n5_age; }
+  for (int j = 0; j < 3; j++) if (mp[j]) { H->mat[j].p = mp[j]; H->mat[j].w = NP6T_MAT + 8u * (uint32_t)j; H->mat[j].nw = 32; H->mat[j].age = ++n5_age; }
+  for (int k = 0; k < 6; k++) if (sent >> k & 1) {
+    int e = H->ns[k]; while (e > 0 && ((H->st[k][e - 1].w >> 16 & 0xff) ? (H->st[k][e - 1].w >> 16 & 0xff) : 256) <= sn[k]) e--;
+    H->st[k][e].p = dp[q0 + 3 + k]; H->st[k][e].w = sw[k]; H->st[k][e].nw = 4 * g->n[k]; H->st[k][e].age = ++n5_age; H->ns[k] = e + 1; }
+  memcpy(H->hdrw, g->hdr, 16); H->hdr.p = H->hdrw; H->hdr.w = NP6T_HDR; H->hdr.nw = 4; H->hdr.age = ++n5_age;
+  p06R = rec;
+  o.blk = H->blk.p; for (int j = 0; j < 3; j++) o.mat[j] = H->mat[j].p;
+  xl_vm_wgen++; xl_gs_gen++;
+  vsrc0 = g->key + 16 * (uint32_t)(9 + q0) + 16; usrc = 0;
+  if (V.dbf) { V.dbf = 0; V.tops = V.base; } else { V.dbf = 1; V.tops = V.base + V.ofst; }
+  last_entry = entry; last_cont = 0;
+  St.calls++; xl_n52_n[N52_GRP]++;
+  NS_PMARK(NS_REG);
+  n5_ad(H, mp[0], T, 0, &o, 1);
+  NS_MARK(NS_AD);
+  int dctx = 3;
+  { const uint32_t *t = n5_bq(H, bp, T, 0x15);
+    if (t[1] >> 14 & 1) { gs_write(0x00, t[1] >> 15 & 0x7ff); gf_reg(&F, 0x00, t[1] >> 15 & 0x7ff);
+      const uint64_t at = (F.gr[0x1a] & 1) ? F.gr[0x00] : F.gr[0x1b]; dctx = 1 << (int)(at >> 9 & 1); } }
+  gf_unknown(&F, GF_U_ALL);
+  NS_MARK(NS_PRE);
+  ME_CALLP(n52_fn)(n52_ctx, XL_N52_HOLD, &c, &o);
+  NS_MARK(NS_BACK);
+  if (hy & 0x10) { n5_ad(H, mp[1], T, 1, &o, 2); if (hr == 1) { o.k = 2; ME_CALLP(n52_fn)(n52_ctx, XL_N52_PASS, &c, &o); } }
+  if (hy & 0x700) { n5_ad(H, mp[2], T, 2, &o, 3); if (hr == 1) { o.k = 3; ME_CALLP(n52_fn)(n52_ctx, XL_N52_PASS, &c, &o); } }
+  NS_PMARK(NS_P_PASS);
+  n5_drew(dctx);
+  NS_MARK(NS_DREW);
   return 1;
 }
 /* sb5, Stage B lane 4 (xlate.h): one P07 slot, tag k at quadword k (k < 7) or k + 4, as xl_vif1_span takes its words: each tag's TTE words
@@ -1182,6 +1486,14 @@ void xl_on_flush(void (*fn)(void *ctx), void *ctx) { flush_fn = fn; flush_ctx = 
 void xl_flush(void) { vm_all(); if (flush_fn) ME_CALLP(flush_fn)(flush_ctx); lo_all(); xl_vm_wgen++; }   /* (sb10 T2: the game's data may change after the transfer) */
 void xl_vm_sync(void) { vm_all(); }
 const uint32_t *xl_vm_q(uint32_t qa) { return vmq(qa); }
+#ifndef __psp__
+const uint32_t *xl_vm_peek(uint32_t qa)   /* gl51 probe: quadword qa as vmq gives it, without decoding it in place (reads only) */
+{
+  static uint32_t t[4]; qa &= 1023;
+  if (!own[qa]) return (const uint32_t *)(VM + (qa << 4));
+  const Ud *d = &UD[own[qa] - 1]; ud_vec(d, ud_k(d, qa), t); return t;
+}
+#endif
 void xl_vm_logical(uint8_t *out)
 {
   memcpy(out, VM, sizeof VM);
@@ -1214,6 +1526,24 @@ void xl_state_dig(uint32_t *h)
   h[4] = sd_h(h[4], St.ent, sizeof St.ent); h[4] = sd_h(h[4], St.ent_n, sizeof St.ent_n); h[4] = sd_h(h[4], xl_lane_groups, sizeof xl_lane_groups);
 }
 #endif
+/* gl50 lever R (xlate.h xl_r50_form, xl_r50_item; ge/xlme.c lw_walk) */
+int xl_r50_form(uint32_t *T)
+{
+  if (vleft || V.cl != 1 || V.wl != 1 || V.mode >= 2 || VPsrc[0x12] != 0x202008u) return 0;
+  T[0] = V.tops; T[1] = V.dbf ? V.base : V.base + V.ofst;   /* the item's TOPS, and the next one's (call's flip) */
+  return T[0] >= 64 && T[1] >= 64 && T[0] < 1024 && T[1] < 1024;
+}
+void xl_r50_item(uint32_t q, uint32_t dsrc)
+{
+  St.words += 10u + 4u * q; St.cmds[0x05] += 2; St.cmds[0x6c]++; St.cmds[0x6d]++; St.cmds[0x10]++; St.cmds[0x14]++;
+#ifdef XL_CENSUS
+  St.wd[0x6c] += 4; St.wd[0x6d] += 4 * q; V.mode = 0; up_census(0x6c018000u); V.mode = 1; up_census(0x6d008001u | q << 17);
+  St.lz_cmds += 2; St.lz_vec += 1 + 2 * q;
+#endif
+  xl_vm_wgen += 2;   /* the two UNPACKs' registrations (ud_new) */
+  V.mode = 1; vcmd = 0x14000012u; vn = 0; dqn = 0; uvert = 0; vsrc0 = dsrc;
+  call(0x12, 0, 0);
+}
 void xl_reset(void)
 {
   xl_gs_gen++;   /* gl35 */

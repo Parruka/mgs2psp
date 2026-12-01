@@ -1,0 +1,354 @@
+--- t53/ge/gelive.c	2026-12-01 00:29:57.412037258 +0000
++++ t54/ge/gelive.c	2026-12-01 03:30:44.940720356 +0000
+@@ -13,8 +13,8 @@
+ #include "me_rt.h"   /* task #149: -DMGS2_ME_SAFE (ME-safe calls) */
+ #include "natsplit.h"   /* gl34: NS_MARK */
+ #include "nge.h"           /* native step 1 (MGS2_NGE) */
++#include "natsnap.h"     /* (gl53: NatGrp for S53 on both sides; types only) */
+ #ifndef __psp__
+-#include "natsnap.h"
+ #include "reuse_probe.h"   /* gl36: the twin's probe (x86 only) */
+ #endif
+ /* native step 1: a transform batch's vertices and strips (after its GerXform, or a native batch's in the cooked arena: ge/nge.h) */
+@@ -260,6 +260,7 @@
+ #endif
+ }
+ 
++static struct GlS53 *s53_alloc(void);   /* gl53 S53 (below) */
+ int gl_init(GlFrame *f, TkCache *tk, GuMap *map, double zk, int max_tex)
+ {
+   memset(f, 0, sizeof *f);
+@@ -274,6 +275,7 @@
+   if (!f->tdata || !f->tpal || !f->tkey || !f->tsize || !f->held) return -1;
+   f->mt = calloc(GL_M51_N, sizeof *f->mt);   /* gl51 M51 bit 1 (none: the lever stays off) */
+   f->n52t = calloc(GL_N52_N, sizeof *f->n52t);   /* gl52 N52 (none: no answers by record) */
++  f->s53 = s53_alloc();   /* gl53 S53 (none: the lever stays off) */
+   f->h.tex = gl_tex_cb; f->h.ctx = f; f->h.zk = f->o.zk; f->h.zkf = f->o.zkf; f->h.noidx = 1; f->h.zr = &f->zr;
+   f->h.cut = 1;   /* df0 calls wholly off the scissor are left out (ge/xconv.h XcHost.cut); the host may turn it off */
+   f->h.clipfast = 1;   /* sb3: the effects' clip positions without needless clamps (XcHost.clipfast); the host may turn it off */
+@@ -711,6 +713,11 @@
+   if (!r) { f->n.conv_empty++; return; }
+   if (gb_xform_in(&f->o, &b, size)) { f->n.conv_full++; return; }
+   f->n.conv++;
++  f->s53_gr = c->gr; f->s53_el = c->entry ^ (uint32_t)c->lane << 28; f->s53_bf = b.flags; f->s53_bt = b.tex;   /* gl53 S53: for a declined
++                                                     run's learning (gl_s53_learn); plain stores, no test (gl_call keeps gl50's profile) */
++#ifndef __psp__
++  { extern void gl_s53_dbg_call(const XlCall *); gl_s53_dbg_call(c); }
++#endif
+   NS_MARK(NS_LIST);
+   if (b.kind == GERK_LIT) { f->lit_ok = 1; f->lit_base = f->o.room; f->n.lit_calls++; }
+ }
+@@ -907,3 +914,313 @@
+   }
+   return h;
+ }
++
++/* ---- gl53 S53 (gelive.h; attic/gl53/state.md 2): the ship's native groups drawn from cooked states, a run at a time ----
++   A state: the GS registers after a record (TEX0, CLAMP, TEX2, ALPHA: the only registers ship records write [C twin]) and the
++   template's PRIM over the run's base registers, by (material pointer, PRIM): its XcGs and its texture (learnt from today's answer,
++   valid while its texel and CLUT pages are unwritten, its cache entries live and the cache's settings unchanged) */
++#define S53_NS 384    /* (gl53 03:35: 768 -> 384, 2048 -> 1024, 128 -> 96 for the heap: 74 KB -> 49 KB; the deck uses 129 states and 65 textures [C twin]) */
++#define S53_NSH 1024
++#define S53_ND 64
++#define S53_NT 96
++#define S53_NTH 256
++#define S53_PG 16
++#define S53_MAXG 256
++#define S53_MAXX 128
++#define S53_NLD 256
++static const uint8_t S53_BASE[] = { 0x07, 0x09, 0x14, 0x15, 0x17, 0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x3b, 0x3d, 0x40, 0x41, 0x43, 0x47, 0x48, 0x4e, 0x4f };
++#define S53_NB ((int)sizeof S53_BASE)
++typedef struct { uint32_t mat, hash; uint16_t prim; int16_t tx; uint8_t d, used; uint16_t pad; uint64_t t0, cl, ld; } GlS53St;   /* ld: the
++   record's CLUT load as the TEX0 image gu_clut_load reads (its bits under TEX2's mask), 0: none */
++typedef struct { uint64_t t0, cl, key, eid, pid; GerTex t; const uint8_t *data; const uint32_t *pal; uint32_t size, seq, sw, pic, run;
++                 int u0, v0, ent, pent, ti; uint16_t pg[S53_PG]; uint32_t mk[S53_PG]; uint64_t sig[2];
++                 uint8_t npg, n1, ln[2], bk[2], ok, vok, used; } GlS53Tx;   /* sig: the texel area's identity, gu_pages_sig (bk[0] 0) or, when a page's
++                                       blocks differ or hold lists, gu_blocks_sig (bk[0] 1); the CLUT area's, gu_blocks_sig with drawn records */
++struct GlS53 {
++  uint64_t base[S53_NB]; int base_ok, ns, nd, nt; uint32_t run;
++  GlS53St st[S53_NS]; int16_t sh[S53_NSH]; XcGs d[S53_ND]; GlS53Tx tx[S53_NT]; int16_t th[S53_NTH];
++};
++long gl_s53_n[GL_S53_NN];
++static struct GlS53 *s53_alloc(void) { return calloc(1, sizeof(struct GlS53)); }
++static void s53_reset(struct GlS53 *S, const uint64_t *gr)
++{
++  S->ns = S->nd = S->nt = 0;
++  for (int i = 0; i < S53_NSH; i++) S->sh[i] = -1;
++  for (int i = 0; i < S53_NTH; i++) S->th[i] = -1;
++  for (int k = 0; k < S53_NB; k++) S->base[k] = gr[S53_BASE[k]];
++  S->base_ok = 1; gl_s53_n[GL_S53_RESET]++;
++}
++static int s53_base_eq(const struct GlS53 *S, const uint64_t *gr)
++{
++  uint64_t x = 0; for (int k = 0; k < S53_NB; k++) x |= S->base[k] ^ gr[S53_BASE[k]];
++  return S->base_ok && !x;
++}
++static inline uint32_t s53_sh(uint32_t mat, uint32_t prim) { return ((mat >> 4) * 0x9e3779b1u ^ prim * 0x85ebca6bu) >> (32 - 10); }   /* (S53_NSH 1024) */
++static int s53_find(const struct GlS53 *S, uint32_t mat, uint32_t prim)
++{
++  for (uint32_t h = s53_sh(mat, prim), k = 0; k < S53_NSH; k++, h = (h + 1) & (S53_NSH - 1)) {
++    const int i = S->sh[h]; if (i < 0) return -1;
++    if (S->st[i].mat == mat && S->st[i].prim == prim) return i; }
++  return -1;
++}
++static uint32_t s53_hash(const uint32_t *m) { uint32_t h = 0x811c9dc5u; for (int k = 0; k < 32; k++) h = (h ^ m[k]) * 0x01000193u; return h; }
++static int s53_txfind(struct GlS53 *S, uint64_t t0, uint64_t cl, int make)
++{
++  uint32_t h = (uint32_t)((t0 ^ cl * 0x9e3779b97f4a7c15ull) * 0xff51afd7ed558ccdull >> 56) & (S53_NTH - 1);
++  for (int k = 0; k < S53_NTH; k++, h = (h + 1) & (S53_NTH - 1)) {
++    const int i = S->th[h];
++    if (i < 0) break;
++    if (S->tx[i].t0 == t0 && S->tx[i].cl == cl) return i; }
++  if (!make || S->nt >= S53_NT) return -1;
++  const int i = S->nt++; GlS53Tx *x = &S->tx[i]; memset(x, 0, sizeof *x); x->t0 = t0; x->cl = cl; x->ti = -1; x->pic = ~0u; x->run = ~0u;
++  S->th[h] = (int16_t)i; gl_s53_n[GL_S53_TXNEW]++;
++  return i;
++}
++static int s53_idx(int psm) { return psm == 0x13 || psm == 0x14 || psm == 0x1b || psm == 0x24 || psm == 0x2c; }
++/* the state of record m (guest material pointer mat) with PRIM prim over base registers gr: -1 when the record is not of the form */
++static int s53_cook(struct GlS53 *S, const uint64_t *gr, uint32_t mat, const uint32_t *m, uint32_t prim, uint32_t hs, int si)
++{
++  const uint32_t nreg = m[1] >> 28, nl = (m[0] & 0x7fff) * nreg; uint32_t ri = 0; int seen = 0, o06 = -1, o16 = -1;
++  uint64_t v06 = 0, v08 = 0, v16 = 0, v42 = 0;
++  if (nl < 1 || nl > 7 || !(m[0] & 0x8000u) || (m[1] & 0x0c004000u)) return -1;
++  for (uint32_t k = 0; k < nreg; k++) if ((m[2] >> (4 * k) & 0xe) != 0xe) return -1;
++  for (uint32_t k = 1; k <= nl; k++) {
++    const uint32_t *q = m + 4 * k; const uint32_t d = m[2] >> (4 * ri) & 0xf, r = q[2] & 0xff; const uint64_t v = q[0] | (uint64_t)q[1] << 32;
++    if (++ri == nreg) ri = 0;
++    if (d != 0xe) continue;
++    int b = r == 0x06 ? 1 : r == 0x08 ? 2 : r == 0x16 ? 4 : r == 0x42 ? 8 : 0;
++    if (!b || (seen & b)) return -1;
++    seen |= b;
++    if (b == 1) { v06 = v; o06 = (int)k; } else if (b == 2) v08 = v; else if (b == 4) { v16 = v; o16 = (int)k; } else v42 = v;
++  }
++  if (seen != 15) return -1;
++  /* TEX0 after TEX2 (the ship's records [C twin]): TEX0 whole; TEX2 after TEX0: TEX2's fields merged.  The loads: gu_clut_load reads only
++     the bits under TEX2's mask (and TEXCLUT), so TEX2's load is the record's own; TEX0's when it has CLD 1 .. 5.  At most one is taken */
++  const uint64_t M = 0xFFFFFFE003F00000ull, t0 = o16 > o06 ? (v06 & ~M) | (v16 & M) : v06;
++  const int l06 = s53_idx((int)(v06 >> 20 & 63)) && (v06 >> 61 & 7) >= 1 && (v06 >> 61 & 7) <= 5,
++            l16 = s53_idx((int)(v16 >> 20 & 63)) && (v16 >> 61 & 7) >= 1 && (v16 >> 61 & 7) <= 5;
++  if (l06 && l16) return -1;
++  const uint64_t ldv = l16 ? v16 & M : l06 ? v06 & M : 0;
++  uint64_t im[0x50]; memcpy(im, gr, sizeof im); im[0x00] = prim; im[0x06] = t0; im[0x08] = v08; im[0x16] = v16; im[0x42] = v42;
++  XcGs d; xc_s53_gs(im, &d);
++  int di = 0; while (di < S->nd && memcmp(&S->d[di], &d, sizeof d)) di++;
++  if (di == S->nd) { if (S->nd == S53_ND) return -2; S->d[S->nd++] = d; }
++  if (si < 0) {
++    if (S->ns == S53_NS) return -2;
++    si = S->ns++;
++    uint32_t h = s53_sh(mat, prim); while (S->sh[h] >= 0) h = (h + 1) & (S53_NSH - 1);
++    S->sh[h] = (int16_t)si; }
++  GlS53St *st = &S->st[si]; st->mat = mat; st->prim = (uint16_t)prim; st->hash = hs; st->t0 = t0; st->cl = v08; st->ld = ldv; st->d = (uint8_t)di;
++  st->tx = d.tme ? (int16_t)s53_txfind(S, t0, v08, 0) : -2; st->used = 1;
++  gl_s53_n[GL_S53_COOK]++;
++  return si;
++}
++/* a learnt texture still holds what today's look-up would answer */
++#ifndef __psp__
++static long s53v_n[8];   /* x86 twin (MGS2_S53D): why a learnt texture failed (0 ok, 1 sw, 2 entry, 3 palette entry, 4 texel sig, 5 CLUT sig) */
++static void s53v_print(void) { fprintf(stderr, "s53v: checks ok %ld, settings %ld, entry %ld, palette entry %ld, texel area %ld, CLUT area %ld, by seq %ld\n",
++  s53v_n[0], s53v_n[1], s53v_n[2], s53v_n[3], s53v_n[4], s53v_n[5], s53v_n[6]); }
++#define S53V(k) do { static int on_ = -1; if (on_ < 0) { on_ = getenv("MGS2_S53D") != 0; if (on_) atexit(s53v_print); } s53v_n[k]++; } while (0)
++#else
++#define S53V(k) ((void)0)
++#endif
++/* (the areas' identities as today's memo takes them: ge/texcache.c tk_get_um, gu_pages_sig; no page written since the learning: the same) */
++static int s53_tx_ok(GlFrame *f, GuMap *up, GlS53Tx *x)
++{
++  if (!x->ok) return 0;
++  if (x->sw != tk_s53_sw(f->tk)) { S53V(1); return 0; }
++  if (!tk_s53_ok(f->tk, x->ent, x->eid, x->data)) { S53V(2); return 0; }
++  if (x->pent >= 0 && !tk_s53_ok(f->tk, x->pent, x->pid, x->pal)) { S53V(3); return 0; }
++  if (!gu_pages_since(up, x->pg, x->npg, x->seq)) { S53V(6); return 1; }
++  uint64_t s = 0;
++  if ((x->bk[0] ? gu_blocks_sig(up, x->ln[0], x->n1, x->pg, x->mk, 0, &s) : gu_pages_sig(up, x->ln[0], x->n1, x->pg, x->mk, &s)) || s != x->sig[0]) { S53V(4); return 0; }
++  if (x->npg > x->n1 && (gu_blocks_sig(up, x->ln[1], x->npg - x->n1, x->pg + x->n1, x->mk + x->n1, 1, &s) || s != x->sig[1])) { S53V(5); return 0; }
++  x->seq = gu_seq(up); S53V(0);
++  return 1;
++}
++/* learn: the texture answer of a ship group today's path just drew (gl_call), for its state */
++#ifndef __psp__
++/* x86 twin (MGS2_S53D): gl_s53_learn reads the call's GS registers after its group; the registers S53 reads as they were AT the call
++   (gl_call -> gl_s53_dbg_call), compared there */
++static uint64_t s53_dgr[0x50]; static long s53_dn[2];
++static void s53_dbg_print(void) { fprintf(stderr, "s53l: learnt calls %ld, registers changed after the call %ld\n", s53_dn[0], s53_dn[1]); }
++void gl_s53_dbg_call(const XlCall *c) { if (c->entry == XL_DF0 && c->lane == 1) memcpy(s53_dgr, c->gr, sizeof s53_dgr); }
++#endif
++static __attribute__((noinline)) void gl_s53_cap(GlFrame *f, const uint64_t *gr, int bflags, int btex)
++{
++  if (!f->s53) return;
++  struct GlS53 *S = f->s53;
++#ifndef __psp__
++  { static int on_ = -1; if (on_ < 0) { on_ = getenv("MGS2_S53D") != 0; if (on_) atexit(s53_dbg_print); }
++    if (on_) { int d = s53_dgr[0x00] != gr[0x00] || s53_dgr[0x06] != gr[0x06] || s53_dgr[0x08] != gr[0x08] || s53_dgr[0x16] != gr[0x16];
++      for (int k = 0; k < S53_NB; k++) d |= s53_dgr[S53_BASE[k]] != gr[S53_BASE[k]];
++      s53_dn[0]++; s53_dn[1] += d; } }
++#endif
++  if (!(bflags & GERF_TEX) || btex == 0xffff || !s53_base_eq(S, gr)) return;
++  const int si = s53_find(S, f->s53_mat, (uint32_t)(gr[0x00] & 0x7ff));
++  if (si < 0) return;
++  GlS53St *st = &S->st[si];
++  if (st->t0 != gr[0x06] || st->cl != gr[0x08]) return;
++  if (st->tx >= 0 && S->tx[st->tx].ok) return;
++  const int i = btex; const uint64_t t0 = st->t0; const int psm = (int)(t0 >> 20 & 63), csm = (int)(t0 >> 55 & 1), cpsm = (int)(t0 >> 51 & 15);
++  const uint32_t cbp = (uint32_t)(t0 >> 37 & 0x3fff);
++  if (f->o.t[i].kind != 1 || csm) return;
++  GuMap *up = f->map;
++  if (s53_idx(psm) && !gu_clut_fresh(up, cbp)) { gl_s53_n[GL_S53_CAP_STALE]++; return; }
++  const int xi = st->tx >= 0 ? st->tx : s53_txfind(S, t0, st->cl, 1);
++  if (xi < 0) { s53_reset(S, gr); return; }   /* (the texture table full: everything is cooked and learnt again) */
++  GlS53Tx *x = &S->tx[xi]; x->ok = 0;
++  if (!tk_s53_find(f->tk, f->tdata[i], 0, &x->ent, &x->eid)) { gl_s53_n[GL_S53_CAP_NOENT]++; return; }
++  x->pent = -1;
++  if (f->tpal[i] && !tk_s53_find(f->tk, f->tpal[i], 1, &x->pent, &x->pid)) { gl_s53_n[GL_S53_CAP_NOENT]++; return; }
++  uint16_t pg[S53_PG]; uint32_t mk[S53_PG], lanes = 0, l1 = 0; int n1, n2 = 0;
++  const int u0 = f->o.u0[i], v0 = f->o.v0[i];
++  n1 = gu_area_pages(psm, (uint32_t)(t0 & 0x3fff), (uint32_t)(t0 >> 14 & 63), u0, v0, u0 + f->o.t[i].tw - 1, v0 + f->o.t[i].th - 1, pg, mk, S53_PG, &l1);
++  if (n1 > 0 && s53_idx(psm)) {
++    const int lps = st->ld ? (int)(st->ld >> 20 & 63) : psm, lcp = st->ld ? (int)(st->ld >> 51 & 15) : cpsm;   /* the buffer's load */
++    const int c32 = lcp == GS_CT32 || lcp == GS_CT24, e = psm == 0x13 || psm == 0x1b || lps == 0x13 || lps == 0x1b;
++    n2 = gu_area_pages(c32 ? GS_CT32 : GS_CT16, cbp, 1, 0, 0, e ? 15 : 7, e ? 15 : 1, pg + n1, mk + n1, S53_PG - n1, &lanes); }
++  if (n1 < 0 || n2 < 0) { gl_s53_n[GL_S53_CAP_PAGES]++; return; }
++  uint64_t sg[2] = { 0, 0 };   /* the areas' identities now (gu_pages_sig: 0 when each is one plain final record or nothing) */
++  uint8_t bk[2] = { 0, 0 };
++  { int w1 = gu_pages_sig(up, l1, n1, pg, mk, &sg[0]), w2 = n2 ? gu_blocks_sig(up, lanes, n2, pg + n1, mk + n1, 1, &sg[1]) : 0;   /* (the CLUT area:
++                                                     block by block, a drawn record as the load's identity takes it) */
++    if (w1 == 2 || w1 == 3) { bk[0] = 1; w1 = gu_blocks_sig(up, l1, n1, pg, mk, 0, &sg[0]); }
++    bk[1] = 1;
++#ifndef __psp__
++    { static long wn[2][8]; static int on_ = -1, dn; if (on_ < 0) on_ = getenv("MGS2_S53D") != 0;
++      if (on_ && (w1 || w2)) { wn[0][w1 & 7]++; wn[1][w2 & 7]++;
++        if (dn++ < 16 || !(dn & 1023)) fprintf(stderr, "s53d cap sig: t0 %016llx cl %llx ld %016llx n1 %d n2 %d why texel %d CLUT %d; texel why 1-6: %ld %ld %ld %ld %ld %ld; CLUT: %ld %ld %ld %ld %ld %ld\n",
++          (unsigned long long)t0, (unsigned long long)st->cl, (unsigned long long)st->ld, n1, n2, w1, w2, wn[0][1], wn[0][2], wn[0][3], wn[0][4], wn[0][5], wn[0][6],
++          wn[1][1], wn[1][2], wn[1][3], wn[1][4], wn[1][5], wn[1][6]); } }
++#endif
++    if (w1 || w2) { gl_s53_n[GL_S53_CAP_PAGES]++; return; } }
++  x->npg = (uint8_t)(n1 + n2); x->n1 = (uint8_t)n1; x->ln[0] = (uint8_t)l1; x->ln[1] = (uint8_t)lanes; memcpy(x->pg, pg, sizeof pg); memcpy(x->mk, mk, sizeof mk);
++  x->sig[0] = sg[0]; x->sig[1] = sg[1]; x->bk[0] = bk[0]; x->bk[1] = bk[1];
++  x->key = f->tkey[i]; x->t = f->o.t[i]; x->u0 = u0; x->v0 = v0; x->data = f->tdata[i]; x->pal = f->tpal[i]; x->size = f->tsize[i];
++  x->seq = gu_seq(up); x->sw = tk_s53_sw(f->tk); x->pic = ~0u; x->run = ~0u; x->ti = -1; x->ok = 1;
++  st->tx = (int16_t)xi; gl_s53_n[GL_S53_CAP]++;
++}
++void gl_s53_learn(GlFrame *f)   /* (xlme.c lw_nat53: f->s53_gr set by gl_call during the group; the group's call is its last) */
++{
++  if (f->s53_mat && f->s53_el == (XL_DF0 ^ 1u << 28)) gl_s53_cap(f, f->s53_gr, f->s53_bf, f->s53_bt);
++}
++int gl_s53_run(GlFrame *f, const GlS53G *G, int n, int cb, XlS53E *e)
++{
++  static VcXform X[S53_MAXX]; static int16_t gs[S53_MAXG]; static uint8_t gx[S53_MAXG], gc[S53_MAXG]; static uint64_t ld[S53_NLD], dk[S53_NLD];
++  struct GlS53 *S = f->s53; int why = 0;
++#define S53F(w) do { if (!why) why = (w); } while (0)
++  if (!S) return 0;
++  gl_s53_n[GL_S53_TRY]++;
++  if (n > S53_MAXG) { gl_s53_n[GL_S53_D_LONG]++; return 0; }
++  if (!f->h.c3v || !f->h.tex || ((f->bd & BD_SORT) && gl_bd_chi == BD_CHI_SORT)) { gl_s53_n[GL_S53_D_HOST]++; return 0; }
++  XlS53F F; if (!xl_s53_form(&F)) { gl_s53_n[GL_S53_D_FORM]++; return 0; }
++  const uint64_t *gr = F.gr; GuMap *up = F.up;
++  if (!s53_base_eq(S, gr)) s53_reset(S, gr);
++  S->run++;
++  const uint32_t *k2 = xl_s53_vq(2), *k3 = xl_s53_vq(3), *k4 = xl_s53_vq(4), *k5 = xl_s53_vq(5);
++  const uint32_t *hb[2] = { 0, 0 }, *lastb[2] = { 0, 0 }; int nx = 0, nld = 0, fresh = 0, dctx = 0, lastx[2] = { 0, 0 }; uint32_t c0, c1; gu_cbp_get(up, &c0, &c1);
++  const uint32_t cin = c0;
++  for (int i = 0; i < n; i++) {
++    const NatGrp *g = (const NatGrp *)G[i].g; const int h = i & 1; const uint32_t T = F.T[h], nv = g->hdr[0] & 0xffff;
++    if (g->mscal != 0x140001beu || !(g->flags & NATG_FAST) || !g->s[0] || !g->s[1] || !g->s[2] || !g->n[0] || !g->n[1] || !g->n[2]
++        || g->n[0] > 128u || g->n[1] > 128u || g->n[2] > 64u || !nv || nv > 2 * g->n[0] || nv > 2 * g->n[1] || nv > 4 * g->n[2]
++        || 0x100 + 3 * (2 * g->n[0] - 1) >= 0x1e0 || 0x101 + 3 * (2 * g->n[1] - 1) >= 0x1e0 || 0x102 + 3 * (4 * g->n[2] - 1) >= 0x1e0) {
++#ifndef __psp__
++      { static int dn; if (getenv("MGS2_S53D") && dn++ < 12) fprintf(stderr, "s53d gform: i %d/%d mscal %08x flags %x s %08x %08x %08x n %u %u %u nv %u key %08x\n", i, n,
++          g->mscal, g->flags, g->s[0], g->s[1], g->s[2], g->n[0], g->n[1], g->n[2], nv, g->key); }
++#endif
++      S53F(GL_S53_D_GFORM); break; }
++    if (!G[i].mat || ((g->flags & NATG_FULL) && !G[i].blk)) { S53F(GL_S53_D_PTR); break; }
++    if (g->flags & NATG_FULL) hb[h] = G[i].blk;
++    const uint32_t *tm = hb[h] ? hb[h] + 4 * 0x15 : xl_s53_vq(T + 0x15);
++    if (!(tm[1] >> 14 & 1)) { S53F(GL_S53_D_NOPRE); break; }
++    const uint32_t prim = tm[1] >> 15 & 0x7ff, hs = s53_hash(G[i].mat);
++    int si = s53_find(S, g->mat, prim);
++    if (si < 0 || S->st[si].hash != hs) {
++      si = s53_cook(S, gr, g->mat, G[i].mat, prim, hs, si);
++      if (si == -2) s53_reset(S, gr);   /* (a full table: this run's earlier states are gone, so the run goes today's path) */
++      if (si < 0) {
++#ifndef __psp__
++        { static int dn; const uint32_t *m = G[i].mat; if (getenv("MGS2_S53D") && dn++ < 12) { fprintf(stderr, "s53d rec: i %d/%d si %d mat %08x tag %08x %08x %08x %08x regs", i, n, si, g->mat, m[0], m[1], m[2], m[3]);
++          for (int k = 1; k < 8; k++) fprintf(stderr, " %02x:%08x%08x", m[4 * k + 2] & 0xff, m[4 * k + 1], m[4 * k]); fprintf(stderr, "\n"); } }
++#endif
++        S53F(GL_S53_D_REC); break; } }
++    gs[i] = (int16_t)si;
++    const GlS53St *st = &S->st[si]; const XcGs *d = &S->d[st->d];
++    dctx |= 1 << d->ctxt;
++    const uint32_t *bp = hb[h] ? hb[h] : xl_s53_vq(T);
++    if (bp != lastb[h]) {   /* (the transform of each half's block, made once while the half keeps it) */
++      if (nx == S53_MAXX) { S53F(GL_S53_D_MAXX); break; }
++      const uint32_t *mq[4]; for (int c = 0; c < 4; c++) mq[c] = hb[h] ? hb[h] + 4 * c : xl_s53_vq(T + (uint32_t)c);
++      vc_xform_p(mq, k2, k3, k4, k5, &X[nx]); lastb[h] = bp; lastx[h] = nx++; }
++    gx[i] = (uint8_t)lastx[h];
++    const NgeRef *rf = (const NgeRef *)G[i].ref;
++    if (!rf || !rf->g) { S53F(GL_S53_D_NOREF); continue; }
++    const NgeGroup *q = (const NgeGroup *)nge_p(rf->g);
++    if (q->nv != nv) { S53F(GL_S53_D_COUNT); continue; }
++    { const int a = X[gx[i]].alpha; const uint32_t a2 = a >= 0x80 ? 0xffu : (uint32_t)(a < 0 ? 0 : a * 2); if (a2 != q->alpha) { S53F(GL_S53_D_ALPHA); continue; } }
++    gc[i] = (uint8_t)(f->h.cut && xc_s53_cut(&X[gx[i]], d, q->box));
++    const uint64_t t0 = st->t0; const int tex = !gc[i] && d->tme;
++    if (st->ld) {   /* the record's CLUT load (CLD 4 only: load when CBP differs from CBP0, which then takes it) */
++      const uint64_t L = st->ld; const uint32_t cbp = (uint32_t)(L >> 37 & 0x3fff);
++      if ((L >> 61 & 7) != 4) {
++#ifndef __psp__
++        { static int dn; if (getenv("MGS2_S53D") && dn++ < 12) fprintf(stderr, "s53d cld: i %d/%d ld %016llx t0 %016llx\n", i, n, (unsigned long long)L, (unsigned long long)t0); }
++#endif
++        S53F(GL_S53_D_CLD); continue; }
++      if (cbp != c0) { if (nld == S53_NLD) { S53F(GL_S53_D_CLD); continue; } ld[nld++] = L; c0 = cbp; } }
++    if (tex && s53_idx((int)(t0 >> 20 & 63))) {   /* an indexed texture reads the buffer: loaded from its own CBP, in this run or before */
++      if ((uint32_t)(t0 >> 37 & 0x3fff) != c0) {
++#ifndef __psp__
++        { static int dn; if (getenv("MGS2_S53D") && dn++ < 12) fprintf(stderr, "s53d cbp: i %d/%d ld %016llx t0 %016llx c0 %x cin %x nld %d\n", i, n, (unsigned long long)st->ld, (unsigned long long)t0, c0, cin, nld); }
++#endif
++        S53F(GL_S53_D_CLD); continue; }
++      if (!nld) fresh = 1; }
++    if (tex) {
++      if (st->tx < 0) { S53F(GL_S53_D_NOTEX); continue; }
++      GlS53Tx *x = &S->tx[st->tx];
++      if (x->run != S->run) { x->run = S->run; x->vok = (uint8_t)s53_tx_ok(f, up, x); if (!x->vok) x->ok = 0; }
++      if (!x->vok) { S53F(GL_S53_D_TXOLD); continue; } }
++  }
++  if (!why && fresh && !gu_clut_fresh(up, cin)) why = GL_S53_D_STALE;
++  if (why) { gl_s53_n[why]++; return 0; }
++#undef S53F
++  /* drawn: each group as gl_call and xc_call take it */
++  gl_s53_n[GL_S53_TAKEN]++; gl_s53_n[GL_S53_GROUPS] += n;
++  for (int i = 0; i < n; i++) {
++    const NatGrp *g = (const NatGrp *)G[i].g; const GlS53St *st = &S->st[gs[i]]; const XcGs *d = &S->d[st->d];
++    const NgeRef *rf = (const NgeRef *)G[i].ref; const NgeGroup *q = (const NgeGroup *)nge_p(rf->g);
++    f->lit_ok = 0; f->held_cur = -1; f->held_gone = 0; f->n.calls++;
++    if (f->nheld) { uint32_t l0 = gb_left(&f->o); if (l0 < f->pend || l0 - f->pend < GL_XCAP) { f->hflush[1]++; gl_flush(f); } }
++    uint32_t left = gb_left(&f->o), cap = left < GL_XCAP ? left : GL_XCAP;
++    uint8_t *blob = gb_room(&f->o, cap);
++    if (!blob) { f->n.conv_full++; continue; }
++    VcXform x = X[gx[i]]; x.n = (int)(g->hdr[0] & 0xffff); x.clip = g->hdr[3] != 0;
++    XcTex t; memset(&t, 0, sizeof t); t.index = -1;
++    if (!gc[i] && d->tme) {
++      GlS53Tx *tx = &S->tx[st->tx];
++      if (tx->pic != f->pic) {
++        tx->ti = add_tex(f, tx->key, &tx->t, tx->u0, tx->v0, tx->data, tx->pal, tx->size); tx->pic = f->pic;
++        tk_s53_touch(f->tk, tx->ent); if (tx->pent >= 0) tk_s53_touch(f->tk, tx->pent); }
++      if (tx->ti >= 0) { t.index = tx->ti; t.kind = 1; t.tw = tx->t.tw; t.th = tx->t.th; t.u0 = tx->u0; t.v0 = tx->v0; t.minalpha = tx->t.minalpha; } }
++    XcS53 s; s.x = &x; s.d = d; s.t = &t; s.q = q; s.ref = rf; s.gr = gr; s.n = x.n; s.cut = gc[i]; s.cb = cb;
++    GerBatch b; uint32_t size = 0;
++    const int r = xc_s53_grp(&s, &f->h, &b, blob, cap, &size);
++    if (gc[i]) gl_s53_n[GL_S53_CUT]++;
++    if (r == -5) { f->n.conv_full++; continue; }
++    if (r < 0) { f->n.conv_bad++; continue; }
++    if (!r) { f->n.conv_empty++; continue; }
++    if (gb_xform_in(&f->o, &b, size)) { f->n.conv_full++; continue; }
++    f->n.conv++;
++  }
++  /* the CLUT buffer: each load the run made, once, in the order of its last use (each then loads at once: CLD 1), then CBP0 */
++  { int nk = 0;   /* (the distinct loads, latest first; then made oldest first) */
++    for (int i = nld - 1; i >= 0; i--) { const uint64_t k = ld[i] & ~(7ull << 61); int j = 0; while (j < nk && dk[j] != k) j++; if (j == nk) dk[nk++] = k; }
++    for (int j = nk - 1; j >= 0; j--) { uint64_t g2[0x1d]; g2[0x06] = dk[j] | 1ull << 61; g2[0x1c] = gr[0x1c]; gu_clut_load(up, g2, 0); gl_s53_n[GL_S53_LOADS]++; } }
++  gu_cbp_set(up, c0, c1);
++  const NatGrp *gl = (const NatGrp *)G[n - 1].g;
++  e->n = n; e->q0_last = (gl->flags & NATG_FULL) != 0; e->keep_last = gl->flags >> 4; e->key_last = gl->key; e->mat_last = G[n - 1].mat;
++  e->prim = S->st[gs[n - 1]].prim; e->dctx = dctx; e->h[0].T = F.T[0]; e->h[1].T = F.T[1];
++  return 1;
++}

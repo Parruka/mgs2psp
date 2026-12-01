@@ -4,6 +4,8 @@ The top page of the project: the charter, where we stand, the decisions, the map
 
 Marks: [C] measured or read in the code; [C model] the PSP cost model in the emulator; [I] inferred, with its basis named; UNKNOWN, with how we will find out.
 
+**PAUSED 2026-12-01 (Ffm, 01:44 UTC, to focus on the FF8 port):** where the deck stands, what was tried after gl50, and how to resume are in `PAUSED_2026-12-01.md`. Read it first.
+
 ## 1. The charter (Ffm, 2026-11-07 21:03 and 21:04)
 
 > You are lead engineer on a port of Metal Gear Solid 2: Sons of Liberty (PS2, [serial from the disc's SYSTEM.CNF]) to a real PSP-3000 running ARK4.

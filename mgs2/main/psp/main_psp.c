@@ -330,9 +330,11 @@ unsigned host_heap_room(unsigned *top, unsigned *fr)
   if (top) *top = (unsigned)mi.keepcost; if (fr) *fr = (unsigned)mi.fordblks;
   return g_heap_top > b ? (unsigned)(g_heap_top - b) : 0;
 }
+void wit_setup(void), wit_go(void), wit_vb(long vb), wit_end(void), wit_report(void (*o)(const char *, ...));   /* gl46: psp/wit.c */
 void host_vb_begin(long vb)
 {
   g_hvb = vb;
+  wit_vb(vb);                           /* gl46: MGS2_WIT_FAKE's dev stop (the emulator only) */
   g_bb_base = BB_HK; bb_set(BB_HK);   /* gl44 */
   uint64_t t = now(), st = t - t_mark;
   { uintptr_t b = (uintptr_t)sbrk(0); if (b > g_brk_max) { g_brk_max = b; g_brk_vb = vb; } }
@@ -368,6 +370,7 @@ void host_vb_begin(long vb)
     log_commit();
     { uint32_t o = bb_set(BB_PT); scePowerTick(PSP_POWER_TICK_ALL); bb_set(o); }   /* research_review.md M18: no auto sleep or screen off in a long run (no input reaches the system); gl44: PT */
     bb_go();                            /* gl44 H2: the black box's thread from the first window (MGS2_BBOX=1; once) */
+    wit_go();                           /* gl46: the witness's tick thread (MGS2_WIT=1; once) */
   }
   { int i; for (i = 0; i < g_nprof; i++)
       if (vb == g_prof_a[i]) { g_emuprof = 1; prof_mark(); fprintf(stderr, "emulator profile on at vb %ld\n", vb); }
@@ -523,13 +526,15 @@ static void summary(void)
   mem_report("at the end", 1);
   out("disc pack: %u reads, %u KB, %.2f s of host time in the run\n", g_disc_reads, g_disc_sectors * 2, g_disc_us / 1e6);
   bb_report(out);                       /* gl44 H2 */
+  wit_report(out);                      /* gl46 */
   if (g_logfail) out("log.txt: %d writes to the memory stick failed, so lines may be missing\n", g_logfail);
 }
 static int g_vol_locked;
 static void psp_exit(void) { log_commit(); g_log = 0; g_quit = 2; if (g_vol_locked) sceKernelVolatileMemUnlock(0); sceKernelExitGame(); for (;;) sceKernelSleepThread(); }
 static void finish(const char *why)
 {
-  static int once; if (once++) psp_exit();
+  static int once; wit_end();   /* gl46: the witness disarmed first (the end screen is no stop) */
+  if (once++) psp_exit();
   g_bb_base = BB_EN; bb_set(BB_EN);   /* gl44 */
 #ifdef MGS2_GL
   xl_psp_gl_end();                      /* the GE idle and the text on the screen again */
@@ -769,6 +774,7 @@ int main(int argc, char **argv)
     free(cfg);
   }
   bb_start(g_dir);                      /* gl44 H2 (MGS2_BBOX=1): bbox.txt at its full size and record 0; the thread from the first window */
+  wit_setup();                          /* gl46: the ME witness (MGS2_WIT=1) */
   /* without MGS2_OPT the run uses boot.c's default g_opt (from v21 all on, the reduced renderer included); "MGS2_OPT_CYCLE=24000:100"
      in mgs2.cfg brings the rotation back */
   if (mgs2_getenv("MGS2_OPT")) out("speedups: MGS2_OPT=%s\n", mgs2_getenv("MGS2_OPT"));
@@ -810,6 +816,23 @@ int main(int argc, char **argv)
     out("claimed-line copies (cache 0x18): self-test %u / %u wrong words (lines out of / in the cache), %s\n", (unsigned)c0, (unsigned)c1,
         g_cde_ok ? "on" : !g_cde_pass ? "off" : "off (MGS2_CDE=0)"); }
   if (probe) { void hw_probe(void (*o)(const char *, ...)); hw_probe(out); }
+  { /* gl50 (attic/gl50; logs only, read-only user-mode calls already imported): the memory before the harness's own blocks: the user
+       partition's free memory, newlib's break, and each module's segments (text, data, bss) where user mode may query it, so an XMB start's
+       missing 4 MB (gl49 run 2) can be placed */
+    static SceUID mid[512]; int n = 0, i, r = sceKernelGetModuleIdList(mid, 512, &n); uint32_t su = 0, nu = 0;
+    out("memory at start (gl50): the user partition's free memory: total %u KB, largest block %u KB; newlib's break %08x\n",
+        (unsigned)(sceKernelTotalFreeMemSize() >> 10), (unsigned)(sceKernelMaxFreeMemSize() >> 10), (unsigned)(uintptr_t)sbrk(0));
+    for (i = 0; r >= 0 && i < n && i < 512; i++) { SceKernelModuleInfo mi; memset(&mi, 0, sizeof mi); mi.size = sizeof mi;
+      if (sceKernelQueryModuleInfo(mid[i], &mi) < 0) continue;
+      uint32_t sg = 0; for (int k = 0; k < mi.nsegment && k < 4; k++) sg += mi.segmentsize[k];
+      out("memory at start (gl50): module %.28s text %08x size %u, data %u, bss %u; %d segments %u bytes from %08x\n", mi.name, mi.text_addr,
+          mi.text_size, mi.data_size, mi.bss_size, mi.nsegment, sg, mi.nsegment > 0 ? mi.segmentaddr[0] : 0);
+      if (mi.text_addr >= 0x08800000u && mi.text_addr < 0x0a000000u) { su += sg; nu++; } }
+    out("memory at start (gl50): %u modules in the user range (08800000-0a000000) with %u KB of segments\n", (unsigned)nu, (unsigned)(su >> 10));
+#ifdef MGS2_GL
+    { void xl_psp_ge2_early(void (*o)(const char *, ...)); xl_psp_ge2_early(out); }   /* gl50: MGS2_GE2_EARLY (psp/xl_psp.c) */
+#endif
+  }
   vol_init(); pool_init(); out("host stack pool: %u KB at %08x\n", (unsigned)((g_pool_end - g_pool) >> 10), (unsigned)(uintptr_t)g_pool);
   out("free memory: heap headroom %u KB; outside the heap: largest block %u KB, total %u KB\n", heap_headroom() / 1024, (unsigned)(sceKernelMaxFreeMemSize() / 1024), (unsigned)(sceKernelTotalFreeMemSize() / 1024));
   mem_report("at the start", 0);

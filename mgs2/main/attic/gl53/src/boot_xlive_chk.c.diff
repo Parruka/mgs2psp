@@ -1,0 +1,35 @@
+--- t53/boot/xlive_chk.c	2026-12-01 00:29:57.414037050 +0000
++++ t54/boot/xlive_chk.c	2026-12-01 02:00:54.681858981 +0000
+@@ -459,6 +459,16 @@
+   const int i = (int)(((vb - from - 1) / n) % ncfg);
+   return (int)(i < ncyc ? cyc[i] : def) | n52_at(vb);
+ }
++static void s53_line(long v0, long v1, int w)   /* gl53: a turn's S53 counts (ge/gelive.h gl_s53_n, ge/xlate.h xl_s53_n) */
++{
++  static const char *nm[GL_S53_NN] = GL_S53_NAMES; static long z[GL_S53_NN], zx[XL_S53_NN]; long d[GL_S53_NN], dx[XL_S53_NN], any = 0;
++  for (int k = 0; k < GL_S53_NN; k++) { d[k] = gl_s53_n[k] - z[k]; any |= d[k]; z[k] = gl_s53_n[k]; }
++  for (int k = 0; k < XL_S53_NN; k++) { dx[k] = xl_s53_n[k] - zx[k]; any |= dx[k]; zx[k] = xl_s53_n[k]; }
++  if (!any && !(w & 0x50)) return;
++  char buf[2048]; int o = snprintf(buf, sizeof buf, "s53 turn vb %ld-%ld word %x: ends %ld, end groups %ld, form for UD room %ld", v0, v1, (unsigned)w, dx[XL_S53_RUNS], dx[XL_S53_GRP], dx[XL_S53_UD]);
++  for (int k = 0; k < GL_S53_NN && o < (int)sizeof buf - 64; k++) if (d[k]) o += snprintf(buf + o, sizeof buf - (size_t)o, "; %s %ld", nm[k], d[k]);
++  fprintf(stderr, "%s\n", buf);
++}
+ static void n52_line(long v0, long v1, int w)   /* gl52: a turn's N52 counts (ge/xlate.h xl_n52_n) */
+ {
+   static long z[XL_N52_NN]; long d[XL_N52_NN], any = 0;
+@@ -486,6 +496,7 @@
+                            d[GM51_ASK], d[GM51_HIT], d[GM51_REC], d[GM51_MISS], d[GM51_SW], d[GM51_GEN], d[GM51_ENT], d[GM51_ROW], d[GM51_PID],
+                            d[GM51_CHK], d[GM51_BAD], a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
+     n52_line(t0 * 100, vb - 1, w0);
++    s53_line(t0 * 100, vb - 1, w0);
+     t0 = vb / 100; w0 = glf.m51; }
+ }
+ static void gb_line(const GlCount *n, int64_t db, int64_t tb, const char *what)   /* db, tb: n's data and texture bytes (psp/xl_psp.c gl_line) */
+@@ -1286,6 +1297,7 @@
+   nlw_p.ch_i = -1;   /* gl34 (no clock here: the chains are not timed) */
+   { static int hc = -1; if (hc < 0) { const char *e = getenv("MGS2_NAT_HCHK"); hc = e ? atoi(e) : 0; } nlw_p.nh_chk = hc; }   /* gl34 (ge/xlme.c lw_nptr_h) */
+   nlw_p.r50 = (g_opt2 & OPT2_R50) != 0;   /* gl50 lever R (ge/xlme.c lw_walk; the PSP's from the record's opt2 by xm_switch) */
++  nlw_p.glf = &glf; nlw_p.now = gb_now;   /* gl53 S53 (ge/xlme.c lw_s53): the twin's frame, while it takes calls (on_call's gb_now) */
+   xm_walk(&nlw_p, 1, chcr, madr, qwc, tadr, g_xl_lane, g_opt);
+   M.view = 0;
+   { static FILE *rd; static int ro = -1;   /* gl50 (MGS2_R50_DUMP=<file>): after each chain-10 transfer, the vblank, the translator's state

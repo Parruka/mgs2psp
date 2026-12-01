@@ -1320,6 +1320,26 @@ uint64_t gu_clut_id(const GuMap *m, int cpsm, int k0, int n, int *flags)
   if (Lc && m->cmemo) { Lc->cv = 1; Lc->ccp = (int8_t)cpsm; Lc->cid = h; Lc->cidf = f; }
   *flags = f; return h;
 }
+/* gl51 M51 bit 1 (gsup.h) */
+int gu_m51_rows(const GuMap *m, int cpsm, int csa, uint32_t *w, uint64_t *id)
+{
+  const int c32 = cpsm == GS_CT32 || cpsm == GS_CT24, nr = c32 ? 2 : 1;
+  for (int p = 0; p < nr; p++) {
+    const uint32_t r = m->row[c32 ? (csa & 15) + 16 * p : csa & 31]; if (!r) return -1;
+    const Ld *L = &m->l[ROW_LD(r)]; if (L->bad || (L->idf & GU_ID_LOST)) return -1;
+    w[p] = r; id[p] = L->id;
+  }
+  return nr;
+}
+int gu_m51_same(const GuMap *m, int cpsm, int csa, const uint32_t *w, const uint64_t *id, int nr)
+{
+  const int c32 = cpsm == GS_CT32 || cpsm == GS_CT24;
+  for (int p = 0; p < nr; p++) {
+    const uint32_t r = m->row[c32 ? (csa & 15) + 16 * p : csa & 31];
+    if (r != w[p] || m->l[ROW_LD(r)].id != id[p]) return 0;
+  }
+  return 1;
+}
 int64_t gu_clut(const GuMap *m, int cpsm, int k)
 {
   if (cpsm == GS_CT32 || cpsm == GS_CT24) { int lo = half(m, k & 255), hi = half(m, (k & 255) + 256); return lo < 0 || hi < 0 ? -1 : (int64_t)((uint32_t)lo | (uint32_t)hi << 16); }

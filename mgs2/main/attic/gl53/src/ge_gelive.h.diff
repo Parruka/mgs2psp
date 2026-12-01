@@ -1,0 +1,35 @@
+--- t53/ge/gelive.h	2026-12-01 00:29:57.412407397 +0000
++++ t54/ge/gelive.h	2026-12-01 03:17:26.887992740 +0000
+@@ -115,6 +115,11 @@
+   uint32_t pic;                     /* gl51: gl_begin's count (GlM51.pic) */
+   GlM51 *mt; long m51_n[GM51_N];    /* gl51 M51 bit 1: GL_M51_N answers (gl_init); counts (GM51_*) */
+   GlN52 *n52t;                      /* gl52 N52: GL_N52_N answers by record for the native people groups (gl_init; gelive.c gl_tex52) */
++  struct GlS53 *s53; uint32_t s53_mat;   /* gl53 S53 (gelive.c gl_s53_run): the cooked states and textures (gl_init); s53_mat: the guest
++                                           material of the ship group today's path converts while a declined run learns (0: none) */
++  const uint64_t *s53_gr; uint32_t s53_el; uint8_t s53_bf; uint16_t s53_bt;   /* gl53 S53: the last converted call's GS registers, entry ^
++                                           lane << 28, batch flags and texture (gl_call stores them, no test: its profile stays gl50's;
++                                           xlme.c lw_nat53 -> gl_s53_learn after each group of a declined run) */
+ } GlFrame;
+ /* task #149 / #180: this frame's thinned ranges (the host's fx_thin_scan: FX_RANGES at most), the rain's sprite blocks (FX_DROPS at
+    most, as FxThin.d: sorted, joined) and FxThin.keep[3] */
+@@ -168,4 +173,20 @@
+    without first and its data by kind (GERK_LIT: its GerLit, GerXform, vertices and strips), the through vertices, the textures, the depth
+    range and map.  Equal with step c on and off */
+ uint64_t gl_digest_c(const GlFrame *f);
++/* gl53 S53 (attic/gl53/state.md 2): a run of native ship groups (ge/xlme.c lw_s53: each group's NatGrp, NgeRef and its block (FULL) and
++   material in guest memory) drawn from cooked states: 1 drawn (e filled for xl_s53_end), 0 declined (nothing changed; today's path runs and
++   its texture answers are learnt, gl_call -> gl_s53_cap).  gl_s53_n: counts (GL_S53_*) */
++typedef struct { const void *g, *ref; const uint32_t *blk, *mat; } GlS53G;
++int gl_s53_run(GlFrame *f, const GlS53G *G, int n, int cb, XlS53E *e);
++void gl_s53_learn(GlFrame *f);   /* gl53 S53: a declined run's group just converted by today's path: its texture answers learnt */
++enum { GL_S53_TRY, GL_S53_TAKEN, GL_S53_GROUPS, GL_S53_CUT, GL_S53_RESET, GL_S53_COOK, GL_S53_CAP, GL_S53_CAP_STALE, GL_S53_CAP_NOENT,
++       GL_S53_CAP_PAGES, GL_S53_TXNEW, GL_S53_D_LONG, GL_S53_D_HOST, GL_S53_D_FORM, GL_S53_D_GFORM, GL_S53_D_PTR, GL_S53_D_NOPRE,
++       GL_S53_D_REC, GL_S53_D_MAXX, GL_S53_D_NOREF, GL_S53_D_COUNT, GL_S53_D_ALPHA, GL_S53_D_CLD, GL_S53_D_NOTEX, GL_S53_D_TXOLD,
++       GL_S53_D_STALE, GL_S53_D_NOW, GL_S53_D_STK, GL_S53_LOADS, GL_S53_NN };
++#define GL_S53_NAMES { "tries", "runs drawn", "groups drawn", "groups cut", "table resets", "states cooked", "textures learnt", \
++  "learn: CLUT not fresh", "learn: no cache entry", "learn: pages", "texture entries made", "declined: long", "declined: host", \
++  "declined: form", "declined: group form", "declined: pointer", "declined: no PRE", "declined: record", "declined: transforms", \
++  "declined: no reference", "declined: count", "declined: alpha", "declined: CLD", "declined: texture not learnt", \
++  "declined: texture changed", "declined: CLUT not fresh", "declined: picture not drawn", "declined: stream stack", "CLUT loads replayed" }
++extern long gl_s53_n[GL_S53_NN];
+ #endif

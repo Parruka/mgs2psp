@@ -1,0 +1,66 @@
+padord51: moved block from 0x8a92670 (gl50), 32 entries, simulated gaps 14212 bytes (in gl50 order 44016)
+padord51: entries of the changed objects kept 234, padded and moved 10 (25800 bytes of pads); lines 1151 -> 1215
+  moved: . = . + ((0x0658 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0694 (.text at 0x880403c) */
+  moved: ge_texcache.o(.text.tk_m51_ma .text.hot.tk_m51_ma .text.unlikely.tk_m51_ma .text.startup.tk_m51_ma)
+  moved: . = . + ((0x066c - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x06a8 (.text at 0x880403c) */
+  moved: ge_texcache.o(.text.tk_m51_gen .text.hot.tk_m51_gen .text.unlikely.tk_m51_gen .text.startup.tk_m51_gen)
+  moved: . = . + ((0x06a4 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x06e0 (.text at 0x880403c) */
+  moved: ge_gsup2.o(.text.gu_m51_same .text.hot.gu_m51_same .text.unlikely.gu_m51_same .text.startup.gu_m51_same)
+  moved: . = . + ((0x074c - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0788 (.text at 0x880403c) */
+  moved: ge_gsup2.o(.text.gu_m51_rows .text.hot.gu_m51_rows .text.unlikely.gu_m51_rows .text.startup.gu_m51_rows)
+  moved: . = . + ((0x08f4 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0930 (.text at 0x880403c) */
+  moved: ge_gelive.o(.text.gl_begin .text.hot.gl_begin .text.unlikely.gl_begin .text.startup.gl_begin)
+  moved: . = . + ((0x09d0 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0a0c (.text at 0x880403c) */
+  moved: xl_psp.o(.text.mq_frame .text.hot.mq_frame .text.unlikely.mq_frame .text.startup.mq_frame)
+  moved: . = . + ((0x1cc4 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x1d00 (.text at 0x880403c) */
+  moved: ge_xlate.o(.text.xl_n52_group .text.hot.xl_n52_group .text.unlikely.xl_n52_group .text.startup.xl_n52_group)
+  moved: . = . + ((0x0f84 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0fc0 (.text at 0x880403c) */
+  moved: ge_xlate.o(.text.n5_adok .text.hot.n5_adok .text.unlikely.n5_adok .text.startup.n5_adok)
+  moved: . = . + ((0x121c - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x1258 (.text at 0x880403c) */
+  moved: ge_xlate.o(.text.n5_ad.isra.0 .text.hot.n5_ad.isra.0 .text.unlikely.n5_ad.isra.0 .text.startup.n5_ad.isra.0)
+  moved: . = . + ((0x16bc - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x16f8 (.text at 0x880403c) */
+  moved: ge_xlate.o(.text.n5_clut.isra.0 .text.hot.n5_clut.isra.0 .text.unlikely.n5_clut.isra.0 .text.startup.n5_clut.isra.0)
+  moved: . = . + ((0x1a34 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x1a70 (.text at 0x880403c) */
+  moved: ge_xlme.o(.text.xm_on_n52 .text.hot.xm_on_n52 .text.unlikely.xm_on_n52 .text.startup.xm_on_n52)
+  moved: . = . + ((0x1aa4 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x1ae0 (.text at 0x880403c) */
+  moved: ge_gelive.o(.text.gl_n52 .text.hot.gl_n52 .text.unlikely.gl_n52 .text.startup.gl_n52)
+  moved: . = . + ((0x1ffc - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0038 (.text at 0x880403c) */
+  moved: ge_xconv.o(.text.xc_n52_test .text.hot.xc_n52_test .text.unlikely.xc_n52_test .text.startup.xc_n52_test)
+  moved: . = . + ((0x023c - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0278 (.text at 0x880403c) */
+  moved: ge_xconv.o(.text.xc_n52_hold .text.hot.xc_n52_hold .text.unlikely.xc_n52_hold .text.startup.xc_n52_hold)
+  moved: . = . + ((0x03c4 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0400 (.text at 0x880403c) */
+  moved: ge_gelive.o(.text.gl_tex52.isra.0 .text.hot.gl_tex52.isra.0 .text.unlikely.gl_tex52.isra.0 .text.startup.gl_tex52.isra.0)
+  moved: . = . + ((0x0c94 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0cd0 (.text at 0x880403c) */
+  moved: ge_xlate.o(.text.xl_n52_cov .text.hot.xl_n52_cov .text.unlikely.xl_n52_cov .text.startup.xl_n52_cov)
+  moved: . = . + ((0x0d9c - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0dd8 (.text at 0x880403c) */
+  moved: ge_texcache.o(.text.tk_n52_ok .text.hot.tk_n52_ok .text.unlikely.tk_n52_ok .text.startup.tk_n52_ok)
+  moved: . = . + ((0x0ecc - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0f08 (.text at 0x880403c) */
+  moved: ge_xlate.o(.text.xl_n52_img .text.hot.xl_n52_img .text.unlikely.xl_n52_img .text.startup.xl_n52_img)
+  moved: . = . + ((0x10cc - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x1108 (.text at 0x880403c) */
+  moved: ge_xconv.o(.text.xc_n52_pass .text.hot.xc_n52_pass .text.unlikely.xc_n52_pass .text.startup.xc_n52_pass)
+  moved: . = . + ((0x152c - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x1568 (.text at 0x880403c) */
+  moved: xl_psp.o(.text.xl_psp_frame .text.hot.xl_psp_frame .text.unlikely.xl_psp_frame .text.startup.xl_psp_frame)
+  moved: . = . + ((0x00b4 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x00f0 (.text at 0x880403c) */
+  moved: ge_xlate.o(.text.call .text.hot.call .text.unlikely.call .text.startup.call)
+  moved: . = . + ((0x16a8 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x16e4 (.text at 0x880403c) */
+  moved: ge_gelive.o(.text.gl_call .text.hot.gl_call .text.unlikely.gl_call .text.startup.gl_call)
+  moved: . = . + ((0x0144 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0180 (.text at 0x880403c) */
+  moved: ge_texcache.o(.text.tk_m51_ok .text.hot.tk_m51_ok .text.unlikely.tk_m51_ok .text.startup.tk_m51_ok)
+  moved: . = . + ((0x032c - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0368 (.text at 0x880403c) */
+  moved: ge_texcache.o(.text.tk_m51_again .text.hot.tk_m51_again .text.unlikely.tk_m51_again .text.startup.tk_m51_again)
+  moved: . = . + ((0x0408 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0444 (.text at 0x880403c) */
+  moved: ge_texcache.o(.text.tk_m51_rec .text.hot.tk_m51_rec .text.unlikely.tk_m51_rec .text.startup.tk_m51_rec)
+  moved: . = . + ((0x0b20 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0b5c (.text at 0x880403c) */
+  moved: ge_xme.o(.text.xme_entry .text.hot.xme_entry .text.unlikely.xme_entry .text.startup.xme_entry)
+  moved: . = . + ((0x0b84 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0bc0 (.text at 0x880403c) */
+  moved: ge_xlate.o(.text.kick_ad .text.hot.kick_ad .text.unlikely.kick_ad .text.startup.kick_ad)
+  moved: . = . + ((0x1190 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x11cc (.text at 0x880403c) */
+  moved: ge_gelive.o(.text.gl_tex51 .text.hot.gl_tex51 .text.unlikely.gl_tex51 .text.startup.gl_tex51)
+  moved: . = . + ((0x021c - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0258 (.text at 0x880403c) */
+  moved: ge_xlme.o(.text.xm_walk .text.hot.xm_walk .text.unlikely.xm_walk .text.startup.xm_walk)
+  moved: . = . + ((0x0d88 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0dc4 (.text at 0x880403c) */
+  moved: ge_gelive.o(.text.gl_tex_cb .text.hot.gl_tex_cb .text.unlikely.gl_tex_cb .text.startup.gl_tex_cb)
+  moved: . = . + ((0x0e60 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x0e9c (.text at 0x880403c) */
+  moved: ge_xlme.o(.text.lw_nat6 .text.hot.lw_nat6 .text.unlikely.lw_nat6 .text.startup.lw_nat6)
+  moved: . = . + ((0x16c4 - .) & 8191);   /* gl51: gl50 address mod 8 KB 0x1700 (.text at 0x880403c) */
+  moved: ge_gelive.o(.text.gl_prim .text.hot.gl_prim .text.unlikely.gl_prim .text.startup.gl_prim)

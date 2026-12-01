@@ -2,6 +2,8 @@
 
 **Goal** (Ffm 2026-10-17; 2026-11-01 21:47: "lets make this full game port happening at 25fps, minumo 20, 30 as a bonus"): the whole game from your PAL disc (SLES-50383) on your PSP-3000, 99% fidelity, 25 fps, at least 20, 30 as a bonus; the Tanker deck (w00a) playable first. The game steps at 50 Hz with no time step, and the port shows every other step. So 25 fps = 20 ms a step at full game speed; 20 fps = 25 ms a step (the game at 80% speed), or full speed with 2 of every 5 steps shown; 30 fps = 3 of every 5 steps shown, only where a step is well under 20 ms [I]. [C] measured or read in the code, [I] inferred. Every earlier step, with its numbers and dates: `roadmap_history.md` (the old text of this file, unchanged).
 
+**PAUSED 2026-12-01 (Ffm, 01:44 UTC, to focus on the FF8 port):** where the deck stands, what was tried after gl50, and how to resume are in `PAUSED_2026-12-01.md`. Read it first.
+
 ## LEAD PLAN (2026-11-18): `plan_deck_25fps.md` supersedes the order below
 
 Ffm gave the lead on 2026-11-18 20:10 (only rule: never write the PSP flash). The plan: rebuild the tree as one folder (`main/`), read gl18me's run, gl19 with the cheap main-CPU cuts, then the native deck renderer on the Media Engine, then the logic under 20 ms a step, then a playable deck. E1 stays on the VFPU (gl18e1 not shipped). The sections below are the history up to that day.

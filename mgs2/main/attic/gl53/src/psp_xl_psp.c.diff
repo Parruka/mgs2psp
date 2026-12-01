@@ -1,0 +1,45 @@
+--- t53/psp/xl_psp.c	2026-12-01 00:30:04.152786868 +0000
++++ t54/psp/xl_psp.c	2026-12-01 01:56:24.476240701 +0000
+@@ -160,9 +160,9 @@
+     if ((e = mgs2_getenv("MGS2_M51_CYCLE"))) { char *p = (char *)e; while (ncyc < 128 && *p) { cyc[ncyc++] = (uint32_t)strtoul(p, &p, 16); if (*p != ',') break; p++; } }
+     fprintf(stderr, "m51: gl51 MGS2_M51 %x, MGS2_M51_CYCLE %s (bits: 1 texture by record, 2 cooked state, 4 held call)\n", (unsigned)def,
+             mgs2_getenv("MGS2_M51_CYCLE") ? mgs2_getenv("MGS2_M51_CYCLE") : "none"); }
+-  if (from < 0 || vb <= from) return (int)(def & 15) | n52_at(vb);
++  if (from < 0 || vb <= from) return (int)(def & 0x77) | n52_at(vb);   /* (gl53: S53 bits 0x10, 0x40) */
+   const int i = (int)(((vb - from - 1) / n) % ncfg);
+-  return (int)((i < ncyc ? cyc[i] : def) & 15) | n52_at(vb);
++  return (int)((i < ncyc ? cyc[i] : def) & 0x77) | n52_at(vb);
+ }
+ static int cull_set, cull_all, cull_ncyc, cull_chk; static long cull_from, cull_turn = 1; static uint8_t cull_cyc[32];
+ static int rt_nat_cull_at(long vb)
+@@ -2653,6 +2653,7 @@
+ static long ng6_n0[NG6_N], r50_n0[6];   /* gl50: the np6 cook's and lever R's counts at the turn's start */
+ static long m51_n0[GM51_N], m51_a0[4];   /* gl51: M51's counts at the turn's start (ge/gelive.h GlFrame.m51_n) */
+ static long n52_a0[XL_N52_NN];   /* gl52: N52's counts at the turn's start (ge/xlate.h xl_n52_n) */
++static long s53_a0[GL_S53_NN], s53_x0[XL_S53_NN];   /* gl53: S53's counts at the turn's start (ge/gelive.h gl_s53_n, ge/xlate.h xl_s53_n) */
+ static NatSplit ns_s0; static long ns_fst0, ns_nf0[8], ns_km0[4], ns_l0[3], ns_nh0[3]; static uint64_t ns_rec0, ns_wk0, ns_b0, ns_q0, ns_nb0;   /* gl34: the counts at the turn's start */
+ static const char *const ns_name[NS_PN] = { "walk and pointers", "register", "A+D packet", "call's rest", "host call and GS state", "transform", "positions",
+   "cut test", "attributes", "texture", "strips", "GE transform and batch data", "depth range", "into the frame", "way back", "drawn areas", "walk's end",
+@@ -2687,6 +2688,7 @@
+   for (int k = 0; k < NG6_N; k++) ng6_n0[k] = xc_nge6_n[k]; for (int k = 0; k < 6; k++) r50_n0[k] = xmp.r50_n[k];   /* gl50 */
+   for (int k = 0; k < GM51_N; k++) m51_n0[k] = glf.m51_n[k]; for (int k = 0; k < 4; k++) m51_a0[k] = xl_m51_n[k];   /* gl51 */
+   for (int k = 0; k < XL_N52_NN; k++) n52_a0[k] = xl_n52_n[k];   /* gl52 */
++  for (int k = 0; k < GL_S53_NN; k++) s53_a0[k] = gl_s53_n[k]; for (int k = 0; k < XL_S53_NN; k++) s53_x0[k] = xl_s53_n[k];   /* gl53 */
+   ns_s0 = g_ns; ns_fst0 = g_nat_fst; for (int k = 0; k < 8; k++) ns_nf0[k] = xl_nf_n[k]; for (int k = 0; k < 4; k++) ns_km0[k] = vc_km_n[k];   /* gl34 */
+   for (int k = 0; k < 3; k++) ns_nh0[k] = lw_nh_n[k];
+   ns_wk0 = mq->t_k[XE_WALK]; ns_rec0 = mq->t_k[XE_REC]; ns_b0 = xmc.bytes; ns_q0 = xmc.nat_qw; ns_nb0 = mq->n_natb; ns_l0[0] = ns_ch_lists; ns_l0[1] = ns_ch_unl; ns_l0[2] = ns_ch_in;
+@@ -2838,6 +2840,14 @@
+               d[N52_NOW], d[N52_REF], d[N52_R_VIF], d[N52_R_PATH], d[N52_R_ENTRY], d[N52_R_UD], d[N52_R_AD], d[N52_R_AREA], d[N52_R_STACK],
+               d[N52_R_HOST], d[N52_CREQ], d[N52_CDONE], d[N52_C45], d[N52_DREAL], d[N52_DEND], d[N52_DREG], d[N52_VU], d[N52_THIT], d[N52_THITR], d[N52_TREC],
+               d[N52_TLOOK], d[N52_TMEMO], d[N52_TFLUSH]); }
++  { long d[GL_S53_NN], dx[XL_S53_NN], any = 0; static const char *nm[GL_S53_NN] = GL_S53_NAMES;   /* gl53 S53 (ge/gelive.c gl_s53_run) */
++    for (int k = 0; k < GL_S53_NN; k++) { d[k] = gl_s53_n[k] - s53_a0[k]; any |= d[k]; }
++    for (int k = 0; k < XL_S53_NN; k++) { dx[k] = xl_s53_n[k] - s53_x0[k]; any |= dx[k]; }
++    if (any || (m51_at(vb0 + 1) & 0x50)) {
++      fprintf(stderr, "s53 vb %ld-%ld turn word %x me %d (gl53; 0x10 the ship from cooked states, 0x40 ship left out): ends %ld, end groups %ld, "
++              "form for UD room %ld", vb0, vb, (unsigned)m51_at(vb0 + 1), me, dx[XL_S53_RUNS], dx[XL_S53_GRP], dx[XL_S53_UD]);
++      for (int k = 0; k < GL_S53_NN; k++) if (d[k]) fprintf(stderr, "; %s %ld", nm[k], d[k]);
++      fprintf(stderr, "\n"); } }
+   if (me && mq->ns_on) {   /* gl34 (ge/natsplit.h): the ME's time inside the native path, and the walks' time by chain */
+     const NatSplit *s = &g_ns; long n = s->n - ns_s0.n, seen = s->seen - ns_s0.seen, cn = s->cal_n - ns_s0.cal_n; double us = (double)mq_tdiv / 1000.0, sum = 0;
+     double nat = (double)(xmp.nat_t - nat_t0t) / mq_tdiv;

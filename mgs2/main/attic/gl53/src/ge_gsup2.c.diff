@@ -1,0 +1,55 @@
+--- t53/ge/gsup2.c	2026-11-30 21:30:27.528829087 +0000
++++ t54/ge/gsup2.c	2026-12-01 02:50:49.926131957 +0000
+@@ -1383,3 +1383,52 @@
+   return o;
+ }
+ #endif
++
++/* ---- gl53 S53 (gsup.h; attic/gl53/state.md 2): the ship drawn from cooked states ---- */
++uint32_t gu_seq(GuMap *m) { settle(m); return m->seq; }
++int gu_pages_since(const GuMap *m, const uint16_t *pg, int n, uint32_t seq)
++{
++  for (int k = 0; k < n; k++) if ((int32_t)(m->pg[pg[k] & 511] - seq) > 0) return 1;
++  return 0;
++}
++/* gu_pages_sig block by block: the blocks read may hold different records (palettes uploaded one by one into a page), or lists of them;
++   0 and *sig (each block's records' identities in each lane group read, in order, as state_id walks them) when every record is plain
++   and final (drawn_ok: a drawn record counts as state_id counts it, for a CLUT load's identity); else why not (as gu_pages_sig: 1, 4-6).  Equal *sig: equal identities of every block, so gu_area_id's and a CLUT load's identities over them are equal */
++int gu_blocks_sig(GuMap *m, uint32_t lanes, int n, const uint16_t *pg, const uint32_t *mk, int drawn_ok, uint64_t *sig)
++{
++  uint64_t h = FNV0;
++  if (!m->keys) return 1;
++  settle(m);
++  for (int k = 0; k < n; k++)
++    for (uint32_t b = mk[k]; b; b &= b - 1) {
++      const uint32_t bn = (uint32_t)pg[k] * 32 + (uint32_t)__builtin_ctz(b);
++      for (int g = 0; g < 3; g++) {
++        if (!(lanes >> g & 1)) continue;
++        uint32_t s = st_of(m, bn, g);
++        h = mix(h, 0x5bd1u + (uint64_t)g);
++        while (s) {   /* (a list of records, the latest first, as state_id walks it) */
++          const Rec *x = &m->r[st_next(m, &s)];
++          if (x->drawn) { if (!drawn_ok) return 4; h = mix(h, 0xd7a300u); continue; }   /* (drawn_ok: as state_id takes it) */
++          if (x->bad || !x->bw) return 5;
++          if (!x->own && (!x->id || x->idgot != x->got || x->got < x->need)) return 6;
++          h = mix(h, x->id);
++        }
++      } }
++  *sig = h; return 0;
++}
++void gu_cbp_get(const GuMap *m, uint32_t *c0, uint32_t *c1) { *c0 = m->cbp0; *c1 = m->cbp1; }
++void gu_cbp_set(GuMap *m, uint32_t c0, uint32_t c1) { m->cbp0 = c0; m->cbp1 = c1; }
++/* 1 when the CLUT buffer holds entries 0..255 of one live load from cbp in order and that load holds what a load from cbp would hold now
++   (ld_now's test without the parameters: the same epoch, and nothing written into its blocks' pages since, or the same states) */
++int gu_clut_fresh(GuMap *m, uint32_t cbp)
++{
++  if (m->canon <= 0) return 0;
++  settle(m);
++  const Ld *L = &m->l[m->canon - 1];
++  if (!L->live || L->bad || L->cbp != cbp || L->epoch != m->epoch) return 0;
++  int b;
++  for (b = 0; b < L->nb && (int32_t)(m->pg[L->bn[b] >> 5] - L->seq) <= 0; b++) {}
++  if (b == L->nb) return 1;
++  for (b = 0; b < L->nb; b++) { uint32_t bn = L->bn[b]; if (st_of(m, bn, 0) != L->s[b][0] || st_of(m, bn, 1) != L->s[b][1] || st_of(m, bn, 2) != L->s[b][2]) return 0; }
++  return 1;
++}

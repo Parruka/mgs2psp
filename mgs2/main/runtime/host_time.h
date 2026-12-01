@@ -194,7 +194,10 @@ extern uint32_t g_opt;
    scratchpad into the packet chain whether or not the leaf wrote them: the twin stopped at vb 3,599 in a function outside the build;
    attic/gl45).  Unused: gl45's words keep it clear. */
 #define OPT2_G45 (OPT2_F45 | OPT2_P45A | OPT2_P45B | OPT2_S45_SM | OPT2_S45_SEA | 268435456u)
-#define OPT2_DEFAULT (~(OPT2_C2 | OPT2_C4 | OPT2_C4X | OPT2_G0 | OPT2_G0H | OPT2_H3 | OPT2_NBS | OPT2_G0C | OPT2_H3R | OPT2_G0R | OPT2_B43 | OPT2_V44 | OPT2_G45))   /* gl45: and gl45's bits 23-28; gl44: and V44; gl43: and B43; g_opt2 at the start: every switch on but C2, C4, C4X, G0, G0H, H3, NBS, G0C, H3R and G0R (sbg0: G0, H3, NBS, G0C, H3R and G0R until proven; sb15: C4 and C4X until Ffm's OK; sb12 for gl15:
+#define OPT2_R50 1073741824u           /* gl50 lever R (ge/xlme.c lw_walk, ge/xlate.h xl_r50_item; attic/gl50): chain 10's stage-program
+                                           items whose VU writes a later item of the same TOPS half writes again are not walked (their
+                                           other effects done in place).  Off by default (OPT2_DEFAULT); the records carry it (XmeRec.opt2) */
+#define OPT2_DEFAULT (~(OPT2_C2 | OPT2_C4 | OPT2_C4X | OPT2_G0 | OPT2_G0H | OPT2_H3 | OPT2_NBS | OPT2_G0C | OPT2_H3R | OPT2_G0R | OPT2_B43 | OPT2_V44 | OPT2_G45 | OPT2_R50))   /* gl45: and gl45's bits 23-28; gl44: and V44; gl43: and B43; g_opt2 at the start: every switch on but C2, C4, C4X, G0, G0H, H3, NBS, G0C, H3R and G0R (sbg0: G0, H3, NBS, G0C, H3R and G0R until proven; sb15: C4 and C4X until Ffm's OK; sb12 for gl15:
                                            C1 on by default, my call after gl14's run, which Ffm left to me on 2026-11-02 17:12; sb11 / gl14:
                                            ~OPT2_C1) */
 extern uint32_t g_opt2;
