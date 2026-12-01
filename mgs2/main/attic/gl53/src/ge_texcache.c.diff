@@ -1,0 +1,19 @@
+--- t53/ge/texcache.c	2026-12-01 00:21:33.363070834 +0000
++++ t54/ge/texcache.c	2026-12-01 01:50:07.283761037 +0000
+@@ -641,3 +641,16 @@
+   if (K->ok == 1) { touch(c, K->j); pal_ma(c, K->i, K->j, K->n, K->pid); }
+ }
+ int tk_m51_ma(const TkCache *c, int i) { return c->e[i].ma; }
++
++/* ---- gl53 S53 (texcache.h; attic/gl53/state.md 2) ---- */
++int tk_s53_find(const TkCache *c, const void *data, int pal, int *ent, uint64_t *id)
++{
++  for (int i = 0; i < c->cap; i++) if (c->e[i].id && c->e[i].pal == pal && c->e[i].data == data) { *ent = i; *id = c->e[i].id; return 1; }
++  return 0;
++}
++int tk_s53_ok(const TkCache *c, int ent, uint64_t id, const void *data)
++{
++  return (unsigned)ent < (unsigned)c->cap && c->e[ent].id == id && c->e[ent].data == data;
++}
++void tk_s53_touch(TkCache *c, int ent) { if ((unsigned)ent < (unsigned)c->cap && c->e[ent].id) touch(c, ent); }
++uint32_t tk_s53_sw(const TkCache *c) { return (uint32_t)c->sw; }

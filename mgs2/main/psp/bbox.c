@@ -21,7 +21,17 @@
      g<the last GE list id, hex 8>:<its state, sceGeListSync peek> b<battery mV 4>,<% 3>,<c charging><x external power>
      l<this wake's lateness, ms 3> w<the write before's time, ms 3>
    Numbers wrap at their width (the decimal ones modulo 10^width).  The battery fields and the GE state come from just after the record
-   before was written. */
+   before was written.
+   gl46 (2026-11-28; attic/gl46/state.md): the record's last two characters are W<the ME witness's state> (psp/wit.c wit_bb_char: '-'
+     off or not armed, 'w' the ME watching, 't' the loop's thread watching (no ME), 'F' watching but its self-test failed (it never
+     paints), 'S' it found a stop of the main CPU's ticks); rdbbox.py reads both forms.  MGS2_BBOX=2 (the cheaper way): bbox.txt is
+     opened once (after it is made) and kept open; each second the record goes into a 64-byte-aligned 512-byte sector buffer (4 records,
+     the file's own layout: record seq at (seq % 3600) x 128, so the file reads as gl44's) and that whole sector is written at its
+     aligned place with one lseek and one write (no open, no close, no partial sector); when a record begins a new sector the buffer's
+     other 3 slots are blanked (they held the sector before's records).  Every MGS2_BBOX_REOPEN records (default 16) the file is closed
+     and opened again, so a file system that holds data until a close loses at most that many seconds.  The exit record (EX) is written
+     the same way, then the file is closed.  A failed write closes the file; the next record opens it again.  MGS2_BBOX=1: gl44's way
+     (open, seek, write, close every second). */
 #include <pspkernel.h>
 #include <pspiofilemgr.h>
 #include <psppower.h>
@@ -30,6 +40,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include "bbox.h"
 
 volatile uint32_t g_bb_ph = BB_ST, g_bb_n;   /* the game thread's (psp/bbox.h) */
@@ -111,6 +122,8 @@ void bb_rotate_report(void (*o)(const char *, ...))
 #define BB_N 3600
 #define BB_RL 128
 static char bb_path[256], bb_r[BB_RL]; static int bb_on, bb_made, bb_why; static SceUID bb_sema = -1, bb_th = -1;
+static int bb_mode; static SceUID bb_fd = -1; static char bb_sec[512] __attribute__((aligned(64)));   /* gl46: MGS2_BBOX=2 */
+static uint32_t bb_reopen_n = 16, bb_reopens, bb_opens, bb_wfail_close; char wit_bb_char(void);   /* psp/wit.c */
 static uint64_t bb_t0; static uint32_t bb_seq; static volatile int bb_stop;
 static int bb_mv = -1, bb_pc = -1, bb_chg, bb_ext, bb_gst = -1000; static uint32_t bb_gid;   /* the system's values for the next record */
 static uint32_t bb_nrec, bb_nfail, bb_wus, bb_wmax, bb_lmax, bb_prep_us, bb_size; static uint64_t bb_wsum; static long bb_go_vb = -1;
@@ -153,13 +166,27 @@ static void bb_make(uint32_t seq, uint64_t t, uint32_t ph, uint32_t late)   /* t
   *p++ = ','; *p++ = bb_chg ? 'c' : '-'; *p++ = bb_ext ? 'x' : '-';
   p = bkey(p, 'l'); p = bdec(p, lm > 999 ? 999 : lm, 3);
   p = bkey(p, 'w'); p = bdec(p, wm > 999 ? 999 : wm, 3);
+  *p++ = 'W'; *p++ = wit_bb_char();   /* gl46: the ME witness (2 characters: the record is 127 + its new line) */
   while (p < bb_r + BB_RL - 1) *p++ = ' ';
   bb_r[BB_RL - 1] = '\n';
 }
-static void bb_put(uint32_t seq)   /* bb_r into its slot: open, seek, write, close (the file keeps its size) */
+static int bb_put2(uint32_t seq)   /* gl46 (MGS2_BBOX=2): bb_r into the sector buffer, the whole aligned sector written */
 {
-  uint64_t t0 = bb_now(); SceUID f = sceIoOpen(bb_path, PSP_O_WRONLY, 0777); int ok = 0;
-  if (f >= 0) { SceOff at = (SceOff)(seq % BB_N) * BB_RL;
+  uint32_t slot = seq % BB_N, k = slot & 3u; SceOff at = (SceOff)(slot & ~3u) * BB_RL; int ok, i;
+  if (k == 0) for (i = BB_RL; i < 512; i++) bb_sec[i] = (i % BB_RL) == BB_RL - 1 ? '\n' : ' ';   /* the sector before's records out */
+  memcpy(bb_sec + k * BB_RL, bb_r, BB_RL);
+  if (bb_fd >= 0 && bb_reopen_n && bb_nrec && bb_nrec % bb_reopen_n == 0) { sceIoClose(bb_fd); bb_fd = -1; bb_reopens++; }
+  if (bb_fd < 0) { bb_fd = sceIoOpen(bb_path, PSP_O_WRONLY, 0777); bb_opens++; }
+  if (bb_fd < 0) return 0;
+  ok = sceIoLseek(bb_fd, at, PSP_SEEK_SET) == at && sceIoWrite(bb_fd, bb_sec, 512) == 512;
+  if (!ok) { sceIoClose(bb_fd); bb_fd = -1; bb_wfail_close++; }
+  return ok;
+}
+static void bb_put(uint32_t seq)   /* bb_r into its slot: open, seek, write, close (the file keeps its size); gl46: MGS2_BBOX=2 bb_put2 */
+{
+  uint64_t t0 = bb_now(); SceUID f; int ok = 0;
+  if (bb_mode == 2) ok = bb_put2(seq);
+  else if ((f = sceIoOpen(bb_path, PSP_O_WRONLY, 0777)) >= 0) { SceOff at = (SceOff)(seq % BB_N) * BB_RL;
     ok = sceIoLseek(f, at, PSP_SEEK_SET) == at && sceIoWrite(f, bb_r, BB_RL) == BB_RL; sceIoClose(f); }
   { uint64_t d = bb_now() - t0; bb_wus = d > 0xffffffffu ? 0xffffffffu : (uint32_t)d; }
   bb_nrec++; bb_wsum += bb_wus; if (bb_wus > bb_wmax) bb_wmax = bb_wus; if (!ok) bb_nfail++;
@@ -185,7 +212,8 @@ void bb_start(const char *dir)
 {
   const char *e = mgs2_getenv("MGS2_BBOX"); char b[4096]; SceUID f; int i, ok = 1; uint64_t t0;
   bb_t0 = bb_now();
-  bb_on = e && e[0] == '1' && !e[1];
+  bb_on = e && (e[0] == '1' || e[0] == '2') && !e[1]; bb_mode = bb_on ? e[0] - '0' : 0;   /* gl46: 2 the cheaper way */
+  { const char *r = mgs2_getenv("MGS2_BBOX_REOPEN"); if (r) bb_reopen_n = (uint32_t)atoi(r); }
   if (!bb_on) { fprintf(stderr, "gl44 black box (MGS2_BBOX %s): off\n", e ? e : "not set"); return; }
   snprintf(bb_path, sizeof bb_path, "%sbbox.txt", dir);
   t0 = bb_now();
@@ -197,8 +225,11 @@ void bb_start(const char *dir)
   bb_prep_us = (uint32_t)(bb_now() - t0);
   if (!ok || bb_size != BB_N * BB_RL) { bb_on = 0; bb_why = -2; fprintf(stderr, "gl44 black box: %s written short (%u bytes): off\n", bb_path, (unsigned)bb_size); return; }
   bb_made = 1;
+  if (bb_mode == 2) for (i = 0; i < 512; i++) bb_sec[i] = (i % BB_RL) == BB_RL - 1 ? '\n' : ' ';
   bb_slow(); bb_make(0, bb_now() - bb_t0, g_bb_ph, 0); bb_put(0);   /* record 0: the start (main thread) */
-  fprintf(stderr, "gl44 black box (MGS2_BBOX 1): %s made at %u bytes (%d records of %d) in %u ms, record 0 written in %.2f ms; the thread from the first window\n", bb_path, (unsigned)bb_size, BB_N, BB_RL, (unsigned)(bb_prep_us / 1000), bb_wus / 1000.0);
+  if (bb_mode == 2) fprintf(stderr, "gl46 black box (MGS2_BBOX 2): the file kept open, one aligned 512-byte sector write a second "
+                            "(4 records a sector), closed and opened again every %u records (MGS2_BBOX_REOPEN), closed at the exit\n", (unsigned)bb_reopen_n);
+  fprintf(stderr, "gl44 black box (MGS2_BBOX %d): %s made at %u bytes (%d records of %d) in %u ms, record 0 written in %.2f ms; the thread from the first window\n", bb_mode, bb_path, (unsigned)bb_size, BB_N, BB_RL, (unsigned)(bb_prep_us / 1000), bb_wus / 1000.0);
 }
 void bb_go(void)
 {
@@ -215,16 +246,20 @@ void bb_exit(void)
   if (!bb_made || bb_stop) return;
   if (bb_sema >= 0 && sceKernelWaitSema(bb_sema, 1, &to) < 0) return;   /* (a write that does not end in 0.5 s: no last record) */
   bb_stop = 1; bb_seq++; bb_make(bb_seq, bb_now() - bb_t0, BB_EX, 0); bb_put(bb_seq);   /* the semaphore stays taken: no record after it */
+  if (bb_fd >= 0) { sceIoClose(bb_fd); bb_fd = -1; }   /* gl46: MGS2_BBOX=2's file closed */
 }
 void bb_report(void (*o)(const char *, ...))
 {
   const char *e = mgs2_getenv("MGS2_BBOX");
   if (!bb_made) { if (e && e[0] == '1') o("gl44 black box (MGS2_BBOX %s): OFF: bbox.txt could not be made (%08x)\n", e, (unsigned)bb_why);
                   else o("gl44 black box (MGS2_BBOX %s): off\n", e ? e : "not set"); return; }
-  o("gl44 black box (MGS2_BBOX 1): bbox.txt made at %u bytes (%d records of %d) in %u ms at the start; the thread from vb %ld (%s): %u records "
-    "(%u writes failed), write time mean %.2f ms, max %.2f ms; the thread's wake lateness max %.2f ms\n", (unsigned)bb_size, BB_N, BB_RL,
+  o("gl44 black box (MGS2_BBOX %d): bbox.txt made at %u bytes (%d records of %d) in %u ms at the start; the thread from vb %ld (%s): %u records "
+    "(%u writes failed), write time mean %.2f ms, max %.2f ms; the thread's wake lateness max %.2f ms\n", bb_mode, (unsigned)bb_size, BB_N, BB_RL,
     (unsigned)(bb_prep_us / 1000), bb_go_vb, bb_th >= 0 ? "started" : "NOT started", (unsigned)bb_nrec, (unsigned)bb_nfail,
     bb_nrec ? (double)bb_wsum / bb_nrec / 1000.0 : 0.0, bb_wmax / 1000.0, bb_lmax / 1000.0);
+  if (bb_mode == 2) o("gl46 black box (MGS2_BBOX 2): opens %u, closes for the reopen every %u records %u, closes after a failed write %u, "
+                      "write time mean %.3f ms over %u records\n", (unsigned)bb_opens, (unsigned)bb_reopen_n, (unsigned)bb_reopens,
+                      (unsigned)bb_wfail_close, bb_nrec ? (double)bb_wsum / bb_nrec / 1000.0 : 0.0, (unsigned)bb_nrec);
 }
 /* rt/iop_host.h's clock of the pack reads, called at a read's start and at its end, in pairs (main_psp.c sets it): the read's tag */
 static uint32_t bb_dold; static int bb_din;

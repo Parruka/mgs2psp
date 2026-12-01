@@ -10,6 +10,15 @@
    Sony's request words 0xBFC00600-0x714 (reads only). */
 #include <stdint.h>
 #include "xme_me.h"
+#define WIT_SYNC() hle_me_sync()   /* gl47: the self-test's and the painter's cache steps on the ME (wit_core.h) */
+#define WIT_DINV(a, n) hle_me_dinval((const void *)(uintptr_t)(a), (n))
+#define WIT_DWBALL() hle_me_dwbinv_all()
+#include "wit_core.h"   /* gl46: the ME witness (attic/gl46/state.md): the shared block, the check, the painter, the self-test */
+
+/* gl46: the witness's block (128 bytes, two whole lines in .me_bss), reached by both cores only through its uncached alias */
+WitSh wit_sh __attribute__((aligned(64)));
+#define WITU ((volatile WitSh *)((uintptr_t)&wit_sh | 0x40000000u))
+#define XME_ME_1MS 331310u   /* 1 ms of the ME's Count */
 
 #define XME_ME_5US 1657u    /* 5 us of the ME's Count (331.310 MHz, probe 2 [C]) */
 
@@ -62,6 +71,21 @@ static void xme_rest_once(volatile XmeMeCtl *c, volatile XmeSh *s, uint32_t t)
   c->asleep = 0;
   hle_me_sync();
 }
+/* gl46 (MGS2_WIT=1, the witness armed): a main-CPU turn's rest without HALT, so the witness keeps its watch when the main CPU makes the
+   picture (a halted ME is woken only by the main CPU).  It spins on its Count (no bus traffic) and every 1 ms reads the queue's head,
+   the rest bit, the exit request and the witness's on word (4 uncached words a millisecond; gl27's wait read the head every 5 us) and
+   makes the witness's check (one in 1/16 s does any work).  It ends as the HALT did: the rest bit cleared at the ME turn's switch, an
+   entry, the exit request; and when the witness is disarmed (then the next rest is the HALT again).  asleep is never set, so the main
+   CPU's switch finds the ME awake and gives no kick (its rest line then shows no rests and the switches as awake). */
+static void wit_rest(volatile XmeMeCtl *c, volatile XmeSh *s, uint32_t t)
+{
+  volatile WitSh *w = WITU;
+  w->polls = w->polls + 1;
+  while (s->head == t && (c->rest & XME_REST_OK) && !c->h.exit_req && w->on == 1) {
+    me_spin(XME_ME_1MS);
+    wit_check(w, hle_me_count(), &c->h.heartbeat);
+  }
+}
 
 void xme_me_wait(XmeCtx *x, int why)
 {
@@ -76,6 +100,7 @@ void xme_me_wait(XmeCtx *x, int why)
     else {                       /* gl28: the same, ended early once the main CPU's turn allows the rest; then the rest */
       for (int k = 0; k < 100 && s->head == t && !(c->rest & XME_REST_OK); k++) me_spin(XME_ME_5US);
       if ((c->rest & XME_REST_OK) && s->head == t) {
+        if (WITU->on == 1) wit_rest(c, s, t); else   /* gl46: the witness's poll in place of the HALT */
         xme_rest_once(c, s, t);
         /* v30me5's spacing between rests (me_mix_me.c ME_REST_AFTER: 4 empty polls, about 300 us): after any rest, gl27's wait while
            the rest is still allowed (its head every 5 us, at most 0.5 ms), so a wake inside the main CPU's turn (a stray, a rekick, a
@@ -86,6 +111,7 @@ void xme_me_wait(XmeCtx *x, int why)
     }
   } else me_spin(why == 1 ? 4u * XME_ME_5US : XME_ME_5US);   /* the GE (a frame's start): 20 us; the heap's answer: 5 us */
   c->h.count = hle_me_count(); c->h.heartbeat++;
+  wit_check(WITU, hle_me_count(), &c->h.heartbeat);   /* gl46: the witness (returns at once when it is not armed) */
 }
 
 uint32_t xme_me_clk(void) { return hle_me_count(); }   /* gl20 */
@@ -108,6 +134,9 @@ void xme_me_main(volatile HleMeHdr *h)
   __asm__ volatile("mtc0 $zero, $9\n\tsync" ::: "memory");   /* gl19: Count starts.  It reads a constant until the ME writes it
                                                                  (me_probe_notes.md 3; probes 1-2 write it so, gl18me did not) */
   x = c->x;
+  /* gl46: the witness's boot self-test, asked for by the main CPU (psp/wit.c wit_st_pre), BEFORE the state 1: a fault or a hang in its
+     reads makes hle_me_start's "heartbeat DEAD" (the ME held in reset), never a dead loop in the run */
+  if (WITU->st_req == 1) wit_selftest(WITU, wit_views_me, WIT_NV_ME);   /* gl47: the list of views, safest first */
   if (c->rest & XME_REST_CFG) xme_rest_init();   /* gl28 (MGS2_ME_REST=1): xme_rest's vector in CP0 $25 and the main CPU's interrupt
                                                     enabled at the ME's controller, once; IE stays off but inside xme_rest */
   c->h.boots++; c->h.state = 1; hle_me_sync();

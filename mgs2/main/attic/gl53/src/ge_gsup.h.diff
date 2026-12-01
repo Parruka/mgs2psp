@@ -1,0 +1,16 @@
+--- t53/ge/gsup.h	2026-11-30 21:30:08.371097788 +0000
++++ t54/ge/gsup.h	2026-12-01 02:50:49.926824594 +0000
+@@ -147,4 +147,13 @@
+   int live_xfers, live_loads;
+ } GuStats;
+ const GuStats *gu_stats(const GuMap *m);
++/* gl53 S53 (attic/gl53/state.md 2): gu_seq the write count now (after settling); gu_pages_since 1 when one of the n pages was written
++   after count seq; gu_cbp_get / gu_cbp_set the CLUT loads' CBP0 and CBP1; gu_clut_fresh 1 when the CLUT buffer holds entries 0..255 of
++   one load from cbp in order and a load from cbp now would hold the same (gsup2.c only) */
++uint32_t gu_seq(GuMap *m);
++int gu_pages_since(const GuMap *m, const uint16_t *pg, int n, uint32_t seq);
++void gu_cbp_get(const GuMap *m, uint32_t *c0, uint32_t *c1);
++void gu_cbp_set(GuMap *m, uint32_t c0, uint32_t c1);
++int gu_clut_fresh(GuMap *m, uint32_t cbp);
++int gu_blocks_sig(GuMap *m, uint32_t lanes, int n, const uint16_t *pg, const uint32_t *mk, int drawn_ok, uint64_t *sig);   /* gl53: gu_pages_sig block by block */
+ #endif

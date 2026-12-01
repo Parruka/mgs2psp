@@ -118,8 +118,8 @@ static void ee_dump(void)               /* dev: MGS2_EE_DUMP=<prefix>:<from>:<ev
 static void ee_poke(void)               /* dev: MGS2_POKE=<vb>:<addr>:<word>[,...] stores a 32-bit word into EE RAM at the start of that vblank
                                            (measurement only, e.g. another stage's name in the script that loads the next stage) */
 {
-  static int n = -1; static long vb[8]; static unsigned ad[8], wd[8];
-  if (n < 0) { const char *e = getenv("MGS2_POKE"); n = 0; while (e && n < 8 && sscanf(e, "%ld:%x:%x", &vb[n], &ad[n], &wd[n]) == 3) { n++; e = strchr(e, ','); if (e) e++; } }
+  static int n = -1; static long vb[32]; static unsigned ad[32], wd[32];   /* gl49: 32 entries (the PSP: boot.c's 8, then psp/fpg49.c's host_vb_end wrap at the same point) */
+  if (n < 0) { const char *e = getenv("MGS2_POKE"); n = 0; while (e && n < 32 && sscanf(e, "%ld:%x:%x", &vb[n], &ad[n], &wd[n]) == 3) { n++; e = strchr(e, ','); if (e) e++; } }
   for (int i = 0; i < n; i++) if (k_vblanks == vb[i]) { uint32_t w = wd[i]; memcpy(g_mem + (ad[i] & (GUEST_SIZE - 1)), &w, 4); fprintf(stderr, "poke: vb %ld %08x = %08x\n", k_vblanks, ad[i], wd[i]); }
 }
 /* gl19 (plan_deck_25fps.md Phase 1; tools/patch_half.py): cosmetic actors every other game step.  A game-side cut: the game plays

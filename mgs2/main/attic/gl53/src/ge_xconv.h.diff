@@ -1,0 +1,15 @@
+--- t53/ge/xconv.h	2026-12-01 00:19:51.307285276 +0000
++++ t54/ge/xconv.h	2026-12-01 01:55:42.969469371 +0000
+@@ -237,4 +237,12 @@
+ /* checks (x86): xc_held_force 1: every held call through the rebuilt VU memory (vc_p06), as one whose vc_p06_rec says -8; xc_held_poison
+    1: the record's image filled with a poison before the call's quadwords go in, and the scratch VU memory before each use */
+ extern int xc_held_force, xc_held_poison;
++/* gl53 S53 (attic/gl53/state.md 2; ge/gelive.c gl_s53_run): xc_s53_gs xc_gs on a register image; xc_s53_cut 1 when the cut leaves a df0
++   call with transform x, state d and positions' box (int16 x 6) out (xc_df0_off's test); xc_s53_grp one native ship group (cut: its depth
++   range only, 0) or its batch (xc_nge_batch's), the same statics and counts as xc_call's df0 path with xc_nge_try's input */
++#include "vu1conv.h"
++typedef struct { const VcXform *x; const XcGs *d; const XcTex *t; const void *q, *ref; const uint64_t *gr; int n, cut, cb; } XcS53;
++void xc_s53_gs(const uint64_t *gr, XcGs *d);
++int xc_s53_cut(const VcXform *x, const XcGs *d, const int16_t *box);
++int xc_s53_grp(const XcS53 *s, const XcHost *h, GerBatch *b, uint8_t *blob, uint32_t cap, uint32_t *size);
+ #endif

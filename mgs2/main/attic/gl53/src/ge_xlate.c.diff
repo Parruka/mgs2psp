@@ -1,0 +1,107 @@
+--- t53/ge/xlate.c	2026-12-01 00:35:29.057702085 +0000
++++ t54/ge/xlate.c	2026-12-01 01:52:56.192732672 +0000
+@@ -975,6 +975,39 @@
+   if (!ok || f1_bad) xl_f1_n[4]++;
+   f1_on = 0;
+ }
++#ifndef __psp__
++/* gl53 probe (x86 twin, MGS2_S53P=1): the ship records' form (attic/gl53/state.md 1) */
++static int s53p_on = -1; static long s53p_reg[256], s53p_g, s53p_q0, s53p_pre, s53p_tv[8][2], s53p_t0[64][8], s53p_t2[64][8], s53p_nl[8], s53p_set[4];
++static uint32_t s53p_mats[4096]; static int s53p_nm; static uint64_t s53p_first;
++static void s53p_print(void)
++{
++  fprintf(stderr, "s53p: groups %ld full %ld pre %ld distinct mats %d first-set %llx; sets same %ld differ %ld\n", s53p_g, s53p_q0, s53p_pre, s53p_nm,
++          (unsigned long long)s53p_first, s53p_set[0], s53p_set[1]);
++  for (int r = 0; r < 256; r++) if (s53p_reg[r]) fprintf(stderr, "s53p: reg %02x %ld\n", r, s53p_reg[r]);
++  for (int i = 0; i < 8; i++) if (s53p_tv[i][1]) fprintf(stderr, "s53p: T %03lx %ld\n", s53p_tv[i][0], s53p_tv[i][1]);
++  for (int i = 0; i < 8; i++) if (s53p_nl[i]) fprintf(stderr, "s53p: nl %d %ld\n", i, s53p_nl[i]);
++  for (int p = 0; p < 64; p++) for (int c = 0; c < 8; c++) {
++    if (s53p_t0[p][c]) fprintf(stderr, "s53p: TEX0 psm %02x cld %d %ld\n", p, c, s53p_t0[p][c]);
++    if (s53p_t2[p][c]) fprintf(stderr, "s53p: TEX2 psm %02x cld %d %ld\n", p, c, s53p_t2[p][c]); }
++}
++static void s53p_note(const uint32_t *mat, uint32_t nl, uint32_t nreg, uint32_t T, int q0, const uint32_t *tmpl)
++{
++  if (s53p_on < 0) { s53p_on = getenv("MGS2_S53P") ? 1 : 0; if (s53p_on) atexit(s53p_print); }
++  if (!s53p_on) return;
++  s53p_g++; s53p_q0 += q0; if (tmpl && (tmpl[1] >> 14 & 1)) s53p_pre++;
++  { int i = 0; while (i < 8 && s53p_tv[i][1] && (uint32_t)s53p_tv[i][0] != T) i++; if (i < 8) { s53p_tv[i][0] = T; s53p_tv[i][1]++; } }
++  s53p_nl[nl & 7]++;
++  { const uint32_t a = (uint32_t)(uintptr_t)mat; int i = 0; while (i < s53p_nm && s53p_mats[i] != a) i++; if (i == s53p_nm && s53p_nm < 4096) s53p_mats[s53p_nm++] = a; }
++  uint64_t set = 0; uint32_t ri = 0;
++  for (uint32_t k = 1; k <= nl; k++) { const uint32_t *q = mat + 4 * k; const uint32_t d = mat[2] >> (4 * ri) & 0xf, r = q[2] & 0xff; const uint64_t v = q[0] | (uint64_t)q[1] << 32;
++    if (++ri == nreg) ri = 0;
++    if (d != 0xe) continue;
++    s53p_reg[r]++; set |= 1ull << (r & 63);
++    if (r == 6 || r == 7) s53p_t0[v >> 20 & 63][v >> 61 & 7]++;
++    if (r == 0x16 || r == 0x17) s53p_t2[v >> 20 & 63][v >> 61 & 7]++; }
++  if (!s53p_first) s53p_first = set; s53p_set[set != s53p_first]++;
++}
++#endif
+ int xl_p04_fast(const XlP04 *g)
+ {
+   const int q0 = g->q0, nr = 4 + q0; const uint32_t T = V.tops, To = V.dbf ? V.base : V.base + V.ofst, n = g->hdr[0] & 0xffff;
+@@ -995,6 +1028,7 @@
+   if (G[1].nloop) { xl_nf_n[7]++; return 0; }
+   xl_nf_n[0]++;
+ #ifndef __psp__
++  if (s53p_on) s53p_note(mat, nl, nreg, T, q0, q0 ? g->dp[0] + 4 * 0x15 : 0);
+   if (xl_p51_in) { for (uint32_t i_ = 0; i_ < 4 * (1 + nl); i_++) P51_MIX(xl_p51_ad, mat[i_]); xl_p51_nad += 1 + nl; xl_p51_top = T; }   /* gl51 probe */
+ #endif
+   static XlRec R H39;
+@@ -1562,3 +1596,56 @@
+ const uint64_t *xl_gs(void) { return gr; }
+ const uint8_t *xl_vm(void) { vm_all(); return VM; }
+ const XlStats *xl_stats(void) { return &St; }
++
++/* ---- gl53 S53 (xlate.h; attic/gl53/state.md 2) ---- */
++long xl_s53_n[XL_S53_NN];
++int xl_s53_form(XlS53F *o)
++{
++  const uint32_t T = V.tops, To = V.dbf ? V.base : V.base + V.ofst;
++  if (vleft || V.mode || (V.mask & 0xff) != 0x10 || !ud_eager_on || !ud_mark_on || VPsrc[0x1be] != XL_DF0 || G[1].nloop || !F.up) return 0;
++  if (T < 64 || To < 64 || T + 0x1e0 > 1024 || To + 0x1e0 > 1024 || (T < To ? To - T : T - To) < 0x1e0) return 0;
++  if (ud_n + 6 * XL_S53_STK > UD_N || (rc_dirty && rc_n == RC_N)) { xl_s53_n[XL_S53_UD]++; return 0; }
++  o->T[0] = T; o->T[1] = To; o->gr = gr; o->up = F.up;
++  return 1;
++}
++const uint32_t *xl_s53_vq(uint32_t qa) { return vmq(qa); }
++void xl_s53_end(const XlS53E *e)
++{
++  for (int h = 0; h < 2; h++) {
++    const uint32_t T = e->h[h].T;
++    if (!e->h[h].mat) continue;
++    if (e->h[h].blk) nf_copy(T, e->h[h].blk, 24);
++    nf_copy(T + 0xe8, e->h[h].mat, 8);
++    if (rc_dirty) { memcpy(RC[rc_n], V.row, 16); memcpy(RC[rc_n] + 4, V.col, 16); rc_n++; rc_dirty = 0; }
++    for (int i = e->h[h].nw - 1; i >= 0; i--) {   /* oldest first: each later one covers the start of an earlier, longer one */
++      const XlS53W *w = &e->h[h].w[i];
++      Ud *d = &UD[ud_n++]; const uint16_t id = (uint16_t)ud_n; const uint32_t a = T + 0x100 + w->s; uint16_t *q = own + a; int k = (int)w->num;
++      d->p = w->p; d->addr = (uint16_t)a; d->num = (uint16_t)w->num; d->nw = (uint16_t)(4 * w->qwc); d->rc = (uint16_t)(rc_n - 1);
++      d->fmt = (uint8_t)(w->s == 2 ? 0x15 : 0x0d); d->md = 0; d->cl = 3; d->wl = 1; d->mask = V.mask;
++      XC(St.lz_cmds++); XC(St.lz_vec += w->num); ud_vecs += w->num;
++      for (; k >= 4; k -= 4, q += 12) { q[0] = id; q[3] = id; q[6] = id; q[9] = id; }
++      for (; k > 0; k--, q += 3) *q = id;
++    }
++    nf_copy(T + 0x14, e->h[h].hdr, 1);
++  }
++  if (e->n & 1) { V.tops = V.dbf ? V.base : V.base + V.ofst; V.dbf = !V.dbf; }
++  V.cl = V.wl = 1;
++  vsrc0 = e->key_last + 16u * (uint32_t)(4 + e->q0_last) + 16u; usrc = 0; vcmd = 0; vn = 0; dqn = 0;
++  last_entry = XL_DF0; last_cont = 0; xl_keep_bits = e->keep_last;
++  { const uint32_t *mat = e->mat_last; Gif *gp = &G[1]; const uint32_t nreg = mat[1] >> 28, nl = (mat[0] & 0x7fff) * nreg; uint32_t ri = 0;
++    F.path = 1; gp->eop = 1; gp->flg = 0; gp->nreg = (int)nreg; gp->regs = mat[2] | (uint64_t)mat[3] << 32; gp->ri = 0; gp->nloop = 0;
++    for (uint32_t k = 1; k <= nl; k++) {   /* the last record's registers (gelive.c gl_s53_run took only records that write TEX0, CLAMP, TEX2, ALPHA) */
++      const uint32_t *q = mat + 4 * k; const uint32_t d = mat[2] >> (4 * ri) & 0xf, r = q[2] & 0xff; const uint64_t v = q[0] | (uint64_t)q[1] << 32;
++      if (++ri == nreg) ri = 0;
++      if (d != 0xe) continue;
++      if (r == 0x16 || r == 0x17) { const uint64_t M = 0xFFFFFFE003F00000ull;
++        F.gr[r - 0x10] = (F.gr[r - 0x10] & ~M) | (v & M); gr[r - 0x10] = (gr[r - 0x10] & ~M) | (v & M); }
++      F.gr[r] = v; gr[r] = v; F.dirty = 1;
++    } }
++  gs_write(0x00, e->prim); gf_reg(&F, 0x00, e->prim);
++  gf_unknown(&F, GF_U_ALL);
++  gf_drew(&F, e->dctx);
++  St.calls += (uint32_t)e->n; xl_lane_groups[1] += e->n;
++  xl_vm_wgen++; xl_gs_gen++;
++  xl_s53_n[XL_S53_RUNS]++; xl_s53_n[XL_S53_GRP] += e->n;
++}

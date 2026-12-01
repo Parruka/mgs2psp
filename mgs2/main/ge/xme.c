@@ -184,7 +184,7 @@ static void xme_hook(XmeCtx *x, const XmeHook *h, XmeWait w)
       if (fa != x->fm_arena) gb_arena(&p->glf->o, (void *)p->glf->o.b, fa, x->fm_nb, x->fm_nv); }   /* (step 2: the frame memory in use,
                                                     the smaller arena: a main CPU's turn, one frame on the GE) */
     x->tk_fb = tk_now(p->tk);
-    XS(x)->at = XME_AT_BEGIN; xm_begin(p, h->opt, h->opt2); p->glf->h.cull = h->begin >> 8 & 0xff; p->glf->bd = h->begin >> 16 & 0xff; x->n_begin++;   /* (cull study v3: xme.h XmeHook.begin) */
+    XS(x)->at = XME_AT_BEGIN; xm_begin(p, h->opt, h->opt2); p->glf->h.cull = h->begin >> 8 & 0xff; p->glf->bd = h->begin >> 16 & 0xff; p->glf->m51 = (int)(h->begin >> 25 & 15); xl_m51 = p->glf->m51; x->n_begin++;   /* (gl51: M51 in bits 25-28) */   /* (cull study v3: xme.h XmeHook.begin) */
     x->t_h[XME_H_BEGIN] += XME_CLK(x, w) - cb;
   }
   { const uint32_t ct = XME_CLK(x, w); XS(x)->at = XME_AT_TKFRAME; tk_frame(p->tk); x->t_h[XME_H_TKF] += XME_CLK(x, w) - ct; }

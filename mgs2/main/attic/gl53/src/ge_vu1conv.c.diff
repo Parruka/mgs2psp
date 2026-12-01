@@ -1,0 +1,36 @@
+--- t53/ge/vu1conv.c	2026-11-23 23:03:14.865308834 +0000
++++ t54/ge/vu1conv.c	2026-12-01 01:50:17.533459296 +0000
+@@ -43,6 +43,33 @@
+   x->n = 0; x->clip = 0;
+   x->alpha = (int)vfl(k3[1]);
+ }
++/* gl53 S53 (vu1conv.h): vc_xform (pscale 32768) from pointers to the matrix's four quadwords and the constants 2 .. 5 (the same
++   arithmetic, so the same bits) */
++void vc_xform_p(const uint32_t *const *mq, const uint32_t *fg, const uint32_t *k3, const uint32_t *s, const uint32_t *o, VcXform *x)
++{
++  float *m = x->m;   /* every field is written (VcXform: _Static_assert below) */
++  const float pscale = 32768.0f;
++  for (int c = 0; c < 4; c++) { const uint32_t *q = mq[c]; m[4 * c] = vfl(q[0]); m[4 * c + 1] = vfl(q[1]); m[4 * c + 2] = vfl(q[2]); m[4 * c + 3] = vfl(q[3]); }
++  /* GE rows: input axis i (x, y, z, translation) -> (clip x, clip y, clip w) */
++  float *w = x->world;
++  w[0] = m[0] * pscale; w[1] = m[1] * pscale; w[2] = m[3] * pscale; w[3] = m[4] * pscale; w[4] = m[5] * pscale; w[5] = m[7] * pscale;
++  w[6] = m[8] * pscale; w[7] = m[9] * pscale; w[8] = m[11] * pscale; w[9] = m[12] * 1.0f; w[10] = m[13] * 1.0f; w[11] = m[15] * 1.0f;
++  /* row 2 = -pa row 3 + pb e4 (a perspective projection after the model-view: pa, pb are the projection's z terms) */
++  const float r20 = m[2], r21 = m[6], r22 = m[10], r23 = m[14], r30 = m[3], r31 = m[7], r32 = m[11], r33 = m[15];
++  float d = 0, nn = 0, big = 0, res = 0, e;
++  d += r20 * r30; nn += r30 * r30; d += r21 * r31; nn += r31 * r31; d += r22 * r32; nn += r32 * r32;
++  const float pa = nn > 0 ? -d / nn : 0, pb = r23 + pa * r33;
++  x->pa = pa; x->pb = pb;
++  e = fabs_(r20 + pa * r30 - 0.0f); if (e > res) res = e; if (fabs_(r20) > big) big = fabs_(r20);
++  e = fabs_(r21 + pa * r31 - 0.0f); if (e > res) res = e; if (fabs_(r21) > big) big = fabs_(r21);
++  e = fabs_(r22 + pa * r32 - 0.0f); if (e > res) res = e; if (fabs_(r22) > big) big = fabs_(r22);
++  e = fabs_(r23 + pa * r33 - pb); if (e > res) res = e; if (fabs_(r23) > big) big = fabs_(r23);
++  x->resid = big > 0 ? res / big : 0;
++  x->fog_a = vfl(fg[0]); x->fog_b = vfl(fg[1]);
++  x->vs[0] = vfl(s[0]); x->vs[1] = vfl(s[1]); x->vs[2] = vfl(s[2]); x->vo[0] = vfl(o[0]); x->vo[1] = vfl(o[1]); x->vo[2] = vfl(o[2]);
++  x->n = 0; x->clip = 0;
++  x->alpha = (int)vfl(k3[1]);
++}
+ _Static_assert(sizeof(VcXform) == 42 * 4, "vc_xform writes every field of VcXform");
+ _Static_assert(sizeof(VcLit) == sizeof(VcXform) + 13 * 4, "vc_p06 writes every field of VcLit");
+ static uint32_t vc_a2(int a) { return a >= 0x80 ? 0xffu : (uint32_t)(a < 0 ? 0 : a * 2); }   /* PS2 alpha (0x80 = 1.0) -> GE (0xff) */

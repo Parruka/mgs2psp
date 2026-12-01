@@ -1,0 +1,13 @@
+--- t53/ge/texcache.h	2026-12-01 00:21:33.363424509 +0000
++++ t54/ge/texcache.h	2026-12-01 01:50:07.301951475 +0000
+@@ -121,4 +121,10 @@
+    one over the GE's 512, as the region it reads; 0 only TEXA TA0 = 0, TA1 >= 0x80 and the whole texture, as before 2026-10-30 */
+ void tk_t16(TkCache *c, int on);
+ int tk_t16_on(const TkCache *c);
++/* gl53 S53 (attic/gl53/state.md 2): tk_s53_find the live entry whose data (a texture: pal 0; a palette: pal 1) is data, and its identity;
++   tk_s53_ok that entry still lives with that identity and data; tk_s53_touch a use of it (LRU and frame); tk_s53_sw the settings' count */
++int tk_s53_find(const TkCache *c, const void *data, int pal, int *ent, uint64_t *id);
++int tk_s53_ok(const TkCache *c, int ent, uint64_t id, const void *data);
++void tk_s53_touch(TkCache *c, int ent);
++uint32_t tk_s53_sw(const TkCache *c);
+ #endif

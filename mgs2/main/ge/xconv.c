@@ -27,7 +27,31 @@ int xc_cen_why = -1, xc_cen_n = -1, xc_cen_plane;
 
 /* the GS state of the call's first primitive (xconv.h XcGs), as gsref's setup() reads it from the registers (PRMODECONT picks PRIM or
    PRMODE) */
+#ifndef __psp__
+/* gl51 probe (x86, reads only; ge/xlme.c MGS2_P51): each GS state taken inside a probed group, as two hashes: the state without the
+   screen's fields (offset, scissor) and the screen's fields with FOGCOL */
+extern int xl_p51_in; uint64_t xc_p51_st[8], xc_p51_sc[8]; int xc_p51_n;
+static void xc_p51_gs(const uint64_t *gr, const XcGs *d)
+{
+  if (!xl_p51_in) return;
+  if (xc_p51_n < 8) { XcGs e = *d; uint64_t hs = 0xcbf29ce484222325ull; const int v[6] = { e.ofx, e.ofy, e.scx0, e.scx1, e.scy0, e.scy1 };
+    for (int i = 0; i < 6; i++) hs = (hs ^ (uint32_t)v[i]) * 0x100000001b3ull;
+    hs = (hs ^ (gr[0x3d] & 0xffffff)) * 0x100000001b3ull;
+    e.ofx = e.ofy = e.scx0 = e.scx1 = e.scy0 = e.scy1 = 0;
+    uint64_t h = 0x84222325cbf29ce4ull; const uint8_t *b = (const uint8_t *)&e; for (unsigned i = 0; i < sizeof e; i++) h = (h ^ b[i]) * 0x100000001b3ull;
+    xc_p51_st[xc_p51_n] = h; xc_p51_sc[xc_p51_n] = hs; }
+  xc_p51_n++;
+}
+static void xc_gs_(const uint64_t *gr, XcGs *d);
 static void xc_gs(const uint64_t *gr, XcGs *d)
+{
+  xc_gs_(gr, d);
+  xc_p51_gs(gr, d);
+}
+static void xc_gs_(const uint64_t *gr, XcGs *d)
+#else
+static void xc_gs(const uint64_t *gr, XcGs *d)   /* gl51: on the PSP t50's function as it was (ge_xconv.o byte-equal to gl50's) */
+#endif
 {
   uint64_t pr = gr[0x00], at = (gr[0x1a] & 1) ? pr : gr[0x1b];
   d->iip = at >> 3 & 1; d->tme = at >> 4 & 1; d->fge = at >> 5 & 1; d->abe = at >> 6 & 1; d->ctxt = at >> 9 & 1;
@@ -1140,15 +1164,20 @@ static int xc_lit_c2(const XlCall *c, const XcHost *h, const XcGs *d, int ti, co
     L.uv2 = q->uv2; L.du = q->uv2 == 1 ? (int)q->du : 0; L.dv = q->uv2 == 1 ? (int)q->dv : 0; L.amin = (int)k.a1; L.cull = q->cull;
     cv = (const uint8_t *)nge_p(NGE_RO(q->reg, q->vb));
     nst = k.adc ? 0 : (int)q->nst;   /* (ADC on every vertex: no strip, as vc_strips makes none) */
+    NS_PMARK(NS_P6_COOK);   /* gl50: the people split's np6 sub-stages (ge/natsplit.h) */
     if (nst) {
       if (zneed && !zin) { vc_p06_c2z(cv, n, &k, zr, zw, &zn); xc_nge6_n[NG6_ZW]++; }
+      NS_PMARK(NS_P6_ZW);
       nref = !q->nb && k.a2 == 0xffu;
       if (!nref) {
         memcpy(blob + ov, cv, q->uv2 == 2 ? 2 * a1 : a1);
         vc_p06_c2bl(blob + ov, n, a1, q->uv2, q->nb ? (const uint8_t *)nge_p(NGE_RO(q->reg, q->bl)) : 0, q->nb, &k);
         xc_nge6_n[NG6_BLEND_V] += q->nb; if (k.a2 != 0xffu) xc_nge6_n[NG6_ALPHA]++; }
+      NS_PMARK(NS_P6_COPY);
       memcpy(runs, nge_p(NGE_RO(q->reg, q->runs)), (size_t)nst * 4);
+      NS_PMARK(NS_P6_RUNS);
     }
+    if (g_ns.tbo) g_ns.p6k = nref ? 1 : 2;   /* gl50: the path (N-ref, N-copy) for the picked call's bank */
 #ifndef __psp__
     if (xc_nge_chk) xc_c2n_check(c, &L, &k, q, nref ? cv : blob + ov, a1, nst, zneed && !zin ? zr : 0, zw, zn);
 #endif
@@ -1563,6 +1592,45 @@ int xc_hold_pass(const XlCall *c, int pass, const XcHost *h, XcHeld *r)
         pass == 2 ? (r->hy & 0x10) != 0 : pass == 3 ? hq_p3(r->hy) : 0) || r->np >= 2) return 0;
   xc_pass_look(c, h, &r->pd[r->np], &r->pt[r->np]); r->pk[r->np] = pass; r->np++;
   return 1;
+}
+/* gl52 N52 (xconv.h; ge/xlate.h xl_n52_group): xc_hold_test's lane-2 test (and gl_call's C2 bound) from the record's header and the call's
+   record; xc_hold's and xc_hold_pass's work without the texture look-ups (the host's) and without the image (xlate.c xl_n52_img) */
+int xc_n52_test(const XlCall *c, const uint32_t *h, int c2, uint32_t *bound, int *npd)
+{
+  const XlRec *r = c->rec;
+  if (c->cont || !is_p06(c->entry) || vc_p06_exact) return 0;
+  uint32_t n = h[0] & 0xffff, hy = h[1] & 0xffff;
+  if (n < 1 || n > 64 || r->row[2] != 0x1000u) return 0;
+#define HS(s, kd) (r->p[s] && r->kind[s] == (kd) && r->num[s] >= n)
+  if (!HS(0, 2) || !HS(1, 2) || !HS(2, 4) || ((hy & 0x10) && !HS(3, 4)) || (hq_tint(c->entry) && !HS(5, 2))) return 0;
+#undef HS
+  if ((((h[2] & 0xffff) - 0x8000u) & 0x8000) != 0) return 0;
+  const xc_h16 *B = (const xc_h16 *)r->p[1]; uint32_t i = 2;
+  while (i < n && (B[4 * i + 3] & 0x8000)) i++;
+  if (i >= n) return 0;
+  *npd = ((hy & 0x10) != 0) + hq_p3(hy);
+  *bound = (uint32_t)(sizeof(GerXform) + (size_t)(1 + ((hy & 0x10) != 0) + ((hy & 0x700) != 0)) * sizeof(GerLit)) + n * (24 + 24 + 24 + 4);
+  if (c2) { const uint32_t b2 = xc_c2_bound(n, hy); if (b2 > *bound) *bound = b2; }
+  return 1;
+}
+void xc_n52_hold(const XlCall *c, uint32_t hy, XcHeld *r, int *skin, int *p3)
+{
+  Lp.on = 0;
+  r->ng6 = xc_nge_cur6;
+  St.calls[3]++;
+  xc_gs(c->gr, &r->d);
+  memset(&r->t, 0, sizeof r->t); r->t.index = -1;
+  r->entry = c->entry; r->top = c->top; r->hy = hy & 0xffff; r->fogcol = (uint32_t)(c->gr[0x3d] & 0xffffff);
+  r->rec = *c->rec; r->np = 0; r->slot = r->pslot[0] = r->pslot[1] = -1;
+  if (xc_held_poison) memset(r->img, 0xa5, sizeof r->img);
+  *skin = hq_skin(r->entry); *p3 = hq_p3(r->hy);
+}
+int xc_n52_pass(const XlCall *c, int pass, XcHeld *r)
+{
+  if (!(pass == 2 ? (r->hy & 0x10) != 0 : pass == 3 ? hq_p3(r->hy) : 0) || r->np >= 2) return -1;
+  const int k = r->np;
+  xc_gs(c->gr, &r->pd[k]); memset(&r->pt[k], 0, sizeof r->pt[k]); r->pt[k].index = -1; r->pk[k] = pass; r->np++;
+  return k;
 }
 static uint8_t LpKeep[sizeof Lp];
 static const uint8_t *C7Pl[XC_7S];   /* sb10 T2: the record data each P07 slot of Sv holds (0: not known) */

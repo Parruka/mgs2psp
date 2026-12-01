@@ -1,0 +1,73 @@
+--- t53/ge/xconv.c	2026-12-01 00:19:51.306401767 +0000
++++ t54/ge/xconv.c	2026-12-01 03:20:32.985454093 +0000
+@@ -1920,3 +1920,70 @@
+     memcpy(Sv + ((a + 6) << 4), w, 16);
+   }
+ }
++
++/* ---- gl53 S53 (xconv.h; attic/gl53/state.md 2): a native ship group from the run's cooked state, as xc_call's df0 path with
++   xc_nge_try's input takes it: the same statics, the same cut, depth range and batch ---- */
++void xc_s53_gs(const uint64_t *gr, XcGs *d) { xc_gs(gr, d); }
++int xc_s53_cut(const VcXform *x, const XcGs *d, const int16_t *box)
++{
++  float flo[3], fhi[3];
++  for (int j = 0; j < 3; j++) { flo[j] = box[j] * (1.0f / 32768); fhi[j] = box[3 + j] * (1.0f / 32768); }
++  Dx = *x;   /* (through Dx as xc_df0_off: xc_off keeps its one specialised copy; xc_call writes Dx whole at each call) */
++  return xc_off(Dx.world, flo, fhi, &Dx, d);
++}
++/* xc_s53_grp's own copies of xc_df0_zr and xc_nge_batch (one caller each: xc_call keeps them inlined, as in gl52; always inlined here,
++   so IPA ICF finds no twin to fold them with) */
++static inline __attribute__((always_inline)) void xc_s53_zr(const XcHost *h, const XcGs *d)
++{
++  if (!h->zr || !d->zte || d->zmsk || (d->ate && d->atst == 0 && d->afail == 1)) return;   /* xc_state's GERF_ZWRITE */
++  int i = 2;
++  if (Dnge) i = Dnge->i1;   /* native step 1: the cook's */
++  else if (Datt) while (i < Dn && (Dfl[i] & 0x8000)) i++;
++  else if (Dne) i = Dne->i1;   /* gl36: a kept box's call: the first triangle without ADC as recorded */
++  else {   /* sb14 3v: the flags from the stream B, as vc_df0_att would write them */
++    const XlRec *r = Drec;
++    while (i < Dn && (vc_df0_flag(r->p, r->kind, r->row, i) & 0x8000)) i++;
++  }
++  if (i >= Dn) return;   /* every triangle has ADC: xc_df0 draws nothing (no strip) */
++  if (d->ztst >= 2) xc_zr_df0d(h, Dn); else h->zr->always++;
++}
++static inline __attribute__((always_inline)) int xc_s53_batch(const XlCall *c, const XcHost *h, const XcGs *d, int ti, const XcTex *t, GerBatch *b, uint8_t *blob, uint32_t cap, uint32_t *size)
++{
++  const NgeGroup *q = Dnge; const int n = Dn;
++  /* gl41: WORLD and the projection terms are the converter's own (Dx, as today's batch); the stub's (read at its call) is only compared,
++     through its digest in the reference (Dngh, ge/nge.h nge_xf_h16).  With the loop apart from the main CPU the stub's transform as the
++     walk read it from the packet buffer differed in 61,814 of 62,101 native batches on the emulator (gl41 n41a): the main CPU had
++     refilled the buffer for a later picture before the walk */
++  VcXform x = Dx;
++  if (Dngh != nge_xf_h16(Dx.world, Dx.pa, Dx.pb)) xc_nge_n[NGN_W_ALL]++;
++  GerXform gx; xc_xform(&x, d, t, 8, h, (uint32_t)(c->gr[0x3d] & 0xffffff), &gx);
++#ifndef __psp__
++  if (xc_nge_chk) { GerXform e; xc_xform(&Dx, d, t, 8, h, (uint32_t)(c->gr[0x3d] & 0xffffff), &e);   /* today's batch's transform words */
++    if (memcmp(&e, &gx, offsetof(GerXform, nv))) xc_nge_n[NGN_D_XFORM]++; }
++#endif
++  gx.nv = (uint32_t)n; gx.nst = q->nst; gx.nidx = 0; gx.pad = NGE_MAGIC;
++  NgeTail tl; tl.g = NGE_RO(q->reg, (uint32_t)((const uint8_t *)q - xc_nge_mem[q->reg])); tl.list_ge = xc_nge_ge[q->reg] + q->list;
++  tl.vb = NGE_RO(q->reg, q->vb); tl.runs = NGE_RO(q->reg, q->runs);
++  if (sizeof gx + sizeof tl > cap) return -5;
++  memcpy(blob, &gx, sizeof gx); memcpy(blob + sizeof gx, &tl, sizeof tl);
++  xc_state(d, ti, c->entry, b); b->kind = GERK_XFORM; b->twopass = (uint8_t)xc_twopass(d, t, x.alpha); b->count = q->nst;
++  NS_MARK(NS_GX);
++  if (h->zr && (b->flags & GERF_ZWRITE)) { if (b->ztst >= 2) xc_zr_df0d(h, n); else h->zr->always++; }
++  NS_MARK(NS_ZR);
++  xc_nge_n[NGN_MADE]++;
++  *size = (uint32_t)(sizeof gx + sizeof tl); return 1;
++}
++int xc_s53_grp(const XcS53 *s, const XcHost *h, GerBatch *b, uint8_t *blob, uint32_t cap, uint32_t *size)
++{
++  static XlCall Sc;
++  const NgeGroup *q = (const NgeGroup *)s->q; const NgeRef *rf = (const NgeRef *)s->ref;
++  Lp.on = 0;
++  St.calls[0]++; xc_rec_calls++; xc_nge_n[NGN_TRY]++;
++  Dx = *s->x; Dn = s->n; memcpy(Dbox, q->box, sizeof Dbox); Dbox_ok = 1; Datt = 1; Dpos = 0; Dne = 0;
++  Dvp = (VcVert *)(uintptr_t)nge_p(NGE_RO(q->reg, q->vb)); Dnge = q; Dngx = &xc_nge_xfa[s->cb][rf->xf]; Dngh = rf->pad;
++  if (s->cut) { xc_s53_zr(h, s->d); St.cut[0]++; St.cut_v[0] += Dn; St.empty[0]++; xc_nge_n[NGN_CUT]++; return 0; }
++  Sc.gr = s->gr; Sc.entry = XL_DF0;
++  const int r = xc_s53_batch(&Sc, h, s->d, s->t->index, s->t, b, blob, cap, size);
++  if (r < 0) St.bad[0]++; else if (!r) St.empty[0]++; else St.batches[0]++;
++  return r;
++}

@@ -129,6 +129,41 @@ static long nk_kpt0, nk_n0[9];
    rt_nat_cull_at: MGS2_NAT_CULL=<bits> for the whole run, MGS2_NAT_CULL_CYCLE=<bits>,... by MGS2_OPT_CYCLE's turns (turn k from vb
    from + 1 + 100 k with MGS2_OPT_CYCLE=from:100:...), MGS2_NAT_CULLCHK=1 the check mode (0x80) */
 char *mgs2_getenv(const char *k);   /* (main_psp.c; declared again below) */
+/* gl51 (attic/gl51/state.md 6): MGS2_M51=<hex> the M51 word for the run, MGS2_M51_CYCLE=<hex>,<hex>,... a word for each turn of
+   MGS2_OPT_CYCLE's schedule (as MGS2_OPT2_CYCLE; turns past the list: MGS2_M51).  Bits (ge/gelive.h): 1 texture by record, 2 cooked state,
+   4 held call from the stub.  A frame takes the word of its begin's vblank (the ME's in the hook's begin bits 25-28, ge/xme.c) */
+/* gl52 (attic/gl52/state.md): MGS2_N52=1 the native people groups (M51 bit 8, the ME's in the begin's bit 28) for the run,
+   MGS2_N52_CYCLE=<0|1>,... by MGS2_OPT_CYCLE's turns (turns past the list: MGS2_N52) */
+static int n52_at(long vb)
+{
+  static int init, ncyc, ncfg = 7, def; static uint8_t cyc[128]; static long from = -1, n = 1;
+  if (!init) { const char *e; init = 1;
+    if ((e = mgs2_getenv("MGS2_N52"))) def = atoi(e) & 1;
+    if ((e = mgs2_getenv("MGS2_OPT_CYCLE"))) { int k = 0;
+      if (sscanf(e, "%ld:%ld%n", &from, &n, &k) != 2 || n <= 0) from = -1;
+      else if (e[k] == ':') { char *p = (char *)e + k; ncfg = 0; while ((*p == ':' || *p == ',') && ncfg < 128) { (void)strtoul(p + 1, &p, 16); ncfg++; } if (!ncfg) from = -1; } }
+    if ((e = mgs2_getenv("MGS2_N52_CYCLE"))) { char *p = (char *)e; while (ncyc < 128 && *p) { cyc[ncyc++] = (uint8_t)(strtoul(p, &p, 10) & 1); if (*p != ',') break; p++; } }
+    fprintf(stderr, "n52: gl52 MGS2_N52 %d, MGS2_N52_CYCLE %s (M51 bit 8: the people groups drawn natively)\n", def,
+            mgs2_getenv("MGS2_N52_CYCLE") ? mgs2_getenv("MGS2_N52_CYCLE") : "none"); }
+  if (from < 0 || vb <= from) return def ? 8 : 0;
+  const int i = (int)(((vb - from - 1) / n) % ncfg);
+  return (i < ncyc ? cyc[i] : def) ? 8 : 0;
+}
+static int m51_at(long vb)
+{
+  static int init, ncyc, ncfg = 7; static uint32_t def, cyc[128]; static long from = -1, n = 1;
+  if (!init) { const char *e; init = 1;
+    if ((e = mgs2_getenv("MGS2_M51"))) def = (uint32_t)strtoul(e, 0, 16);
+    if ((e = mgs2_getenv("MGS2_OPT_CYCLE"))) { int k = 0;
+      if (sscanf(e, "%ld:%ld%n", &from, &n, &k) != 2 || n <= 0) from = -1;
+      else if (e[k] == ':') { char *p = (char *)e + k; ncfg = 0; while ((*p == ':' || *p == ',') && ncfg < 128) { (void)strtoul(p + 1, &p, 16); ncfg++; } if (!ncfg) from = -1; } }
+    if ((e = mgs2_getenv("MGS2_M51_CYCLE"))) { char *p = (char *)e; while (ncyc < 128 && *p) { cyc[ncyc++] = (uint32_t)strtoul(p, &p, 16); if (*p != ',') break; p++; } }
+    fprintf(stderr, "m51: gl51 MGS2_M51 %x, MGS2_M51_CYCLE %s (bits: 1 texture by record, 2 cooked state, 4 held call)\n", (unsigned)def,
+            mgs2_getenv("MGS2_M51_CYCLE") ? mgs2_getenv("MGS2_M51_CYCLE") : "none"); }
+  if (from < 0 || vb <= from) return (int)(def & 15) | n52_at(vb);
+  const int i = (int)(((vb - from - 1) / n) % ncfg);
+  return (int)((i < ncyc ? cyc[i] : def) & 15) | n52_at(vb);
+}
 static int cull_set, cull_all, cull_ncyc, cull_chk; static long cull_from, cull_turn = 1; static uint8_t cull_cyc[32];
 static int rt_nat_cull_at(long vb)
 {
@@ -437,6 +472,19 @@ static void nge_psp_setup(void)
   if (r) nge_k = 0;
   sceKernelDcacheWritebackAll();
 }
+/* gl50 (attic/gl50): MGS2_GE2_EARLY=1 (with MGS2_ME_PIC_GE2 > 0): the second frame memory (gl23) is taken from newlib's heap at main's start,
+   before the harness's other blocks, instead of in gl_setup; gl_setup takes that block.  Off (the default): gl49's order, byte for byte.
+   The block is the same size (GL_PSP_ARENA + GL_PSP_LIST); only where it lies in the heap and when it is taken change */
+static uint8_t *gl_vol2_early; static int gl_ge2e;
+void xl_psp_ge2_early(void (*o)(const char *, ...))
+{
+  const char *e = mgs2_getenv("MGS2_GE2_EARLY"), *g = mgs2_getenv("MGS2_ME_PIC_GE2");
+  if (!e || atoi(e) <= 0 || !g || atoi(g) <= 0) return;
+  gl_ge2e = 1; gl_vol2_early = memalign(64, GL_PSP_ARENA + GL_PSP_LIST);
+  o("picture (gl50): MGS2_GE2_EARLY: the second frame memory taken at the start: %s (%u KB at %08x); newlib's break then %08x\n",
+    gl_vol2_early ? "made" : "NOT made: no memory", (unsigned)((GL_PSP_ARENA + GL_PSP_LIST) >> 10), (unsigned)(uintptr_t)gl_vol2_early,
+    (unsigned)(uintptr_t)sbrk(0));
+}
 static void gl_setup(void)
 {
   const char *e; struct mallinfo mi;
@@ -462,7 +510,10 @@ static void gl_setup(void)
       || gb_arena(&glf.o, gl_vol, GL_PSP_ARENA - nge_k, GL_PSP_NB, GL_PSP_NV)) { fprintf(stderr, "picture: set-up failed: no picture\n"); return; }
   gx_init(&gxl, (uint32_t *)(gl_vol + GL_PSP_ARENA), GL_PSP_LIST / 4, gl_vol + GL_PSP_ARENA, GL_PSP_LIST); gxl.ret = 1;   /* one block */
   if ((e = mgs2_getenv("MGS2_ME_PIC_GE2")) && atoi(e) > 0) {   /* gl23: the second frame memory (the heap: the volatile block is full) */
-    if ((gl_vol2 = memalign(64, gl_vol_n))) { memset(gl_vol2, 0, gl_vol_n); sceKernelDcacheWritebackInvalidateRange(gl_vol2, gl_vol_n);
+    if (gl_vol2_early) { gl_vol2 = gl_vol2_early; gl_vol2_early = 0; }   /* gl50: MGS2_GE2_EARLY's block (xl_psp_ge2_early) */
+    else if (gl_ge2e) gl_vol2 = 0;   /* (gl50: asked early and not made then: not asked again) */
+    else gl_vol2 = memalign(64, gl_vol_n);
+    if (gl_vol2) { memset(gl_vol2, 0, gl_vol_n); sceKernelDcacheWritebackInvalidateRange(gl_vol2, gl_vol_n);
       gx_init(&gxl2, (uint32_t *)(gl_vol2 + GL_PSP_ARENA), GL_PSP_LIST / 4, gl_vol2 + GL_PSP_ARENA, GL_PSP_LIST); gxl2.ret = 1; }
     fprintf(stderr, "picture (gl23): the second frame memory %s (%u KB at %08x)\n", gl_vol2 ? "made" : "NOT made: no memory (one frame on the GE side)",
             (unsigned)gl_vol_n >> 10, (unsigned)(uintptr_t)gl_vol2); }
@@ -646,7 +697,7 @@ void xl_psp_frame(long vb)
       glf.h.c4x = (g_opt2 & OPT2_C4X) != 0;      /* sb15 4x: the effect strips from their clip positions */
       glf.h.cull = rt_nat_cull_at(vb);           /* cull study */
       glf.bd = bd_cur = rt_bound_at(vb, 0); gl_ft.all = (bd_cur & (BD_SORT | BD_RAIN)) != 0; bd_fr += bd_cur != 0;   /* gl38 */
-      gl_begin(&glf); gl_now = 1; thin_due = 1;   /* task #149 */
+      gl_begin(&glf); glf.m51 = m51_at(vb); xl_m51 = glf.m51; gl_now = 1; thin_due = 1;   /* task #149; gl51: M51 */
       if (gl_first_vb < 0) { gl_first_vb = vb; fprintf(stderr, "picture: the first frame begins at vb %ld\n", vb); }
     }
   }
@@ -2086,7 +2137,7 @@ static void mq_wait_self(XmeCtx *x, int why)
    hang test (for ever) */
 static void mq_wait_thr(XmeCtx *x, int why)
 {
-  (void)x;
+  (void)x; { void wit_thr_poll(void); wit_thr_poll(); }   /* gl46: the witness's stand-in (no ME) */
   if (why == 0) { SceUInt us = 2000; sceKernelWaitSema(mq_sem, 1, &us); }
   else if (why == 1) sceKernelDelayThread(500);
   else if (why == 3) sceKernelDelayThread(100);   /* step 4d-2: the heap's answer */
@@ -2233,8 +2284,11 @@ static int mq_me_start(void)
   mq_mcu->x = mq; XS(mq)->me_ctl = (uint32_t)(uintptr_t)mq_mcu;
   if (rs_cfg) mq_mcu->rest = XME_REST_CFG;   /* gl28: the ME sets its rest up at its start (psp/xme_me.c xme_me_main) */
   pw = hle_me_power_init();
-  r = hle_me_start(xme_me_main, &mq_mcu->h, mq_mreg, MQ_ME_REG, MQ_ME_REG, mq_me_why, sizeof mq_me_why);
-  hle_me_progress(pg, sizeof pg); hle_me_sony_line(sl, sizeof sl);
+  for (;;) { void wit_st_pre(void); int wit_st_post(int);   /* gl46: the witness's self-test asked for; gl47: the ME started again when */
+    wit_st_pre();                                          /* it stopped on one of the self-test's views (psp/wit.c) */
+    r = hle_me_start(xme_me_main, &mq_mcu->h, mq_mreg, MQ_ME_REG, MQ_ME_REG, mq_me_why, sizeof mq_me_why);
+    hle_me_progress(pg, sizeof pg); hle_me_sony_line(sl, sizeof sl);
+    if (!wit_st_post(r)) break; }
   fprintf(stderr, "me picture loop (step 4d-4): the ME's start: %s; %s; power callback %d, scePowerLock %d; control block %08x, region "
           "%08x (%u KB)\n", pg, sl, pw, hle_me_power_lock_rc(), (unsigned)(uintptr_t)mq_mc, (unsigned)(uintptr_t)mq_mreg, (unsigned)(MQ_ME_REG >> 10));
   if (!r) {   /* gl19: where the loop got to (gl18me's ME stopped between its start and its first heartbeat, place unknown) */
@@ -2596,11 +2650,16 @@ static void nat_psp_setup(void)          /* mq_setup's end */
 /* a line per turn (ME turn: mq_tend; main CPU turn: mq_tstart), the counts since the turn before */
 static long nat_c0[NC_N], nat_t0n[16]; static uint64_t nat_t0t, nat_w0[2];
 static uint32_t ns_cha[NS_CH]; static int ns_chn; static long ns_ch_lists, ns_ch_unl, ns_ch_in;
+static long ng6_n0[NG6_N], r50_n0[6];   /* gl50: the np6 cook's and lever R's counts at the turn's start */
+static long m51_n0[GM51_N], m51_a0[4];   /* gl51: M51's counts at the turn's start (ge/gelive.h GlFrame.m51_n) */
+static long n52_a0[XL_N52_NN];   /* gl52: N52's counts at the turn's start (ge/xlate.h xl_n52_n) */
 static NatSplit ns_s0; static long ns_fst0, ns_nf0[8], ns_km0[4], ns_l0[3], ns_nh0[3]; static uint64_t ns_rec0, ns_wk0, ns_b0, ns_q0, ns_nb0;   /* gl34: the counts at the turn's start */
 static const char *const ns_name[NS_PN] = { "walk and pointers", "register", "A+D packet", "call's rest", "host call and GS state", "transform", "positions",
   "cut test", "attributes", "texture", "strips", "GE transform and batch data", "depth range", "into the frame", "way back", "drawn areas", "walk's end",
   /* gl38, the people's own stages */ "to the hold: test, GS state and texture", "the call kept", "passes' look-ups", "header, bones and lights", "vertices",
-  "strips, GE data and passes' records", "into the frame", "passes into the frame" };
+  "strips, GE data and passes' records", "into the frame", "passes into the frame",
+  /* gl50, the np6 sub-stages of xc_lit_c2's native branch */ "cook's check, GE state and depth row", "depth range from the cook",
+  "N-copy's vertices copied and redone", "strips' runs" };
 static uint64_t tm_h0[XME_H_N], tm_gx0[GX_T_N], tm_r0[XME_R_N], tm_l0; static long tm_n0[4], tm_rec0, tm_hk0, tm_ls0, tm_gl0, tm_gc0, f1_n0[12];   /* gl38: the timers' and F1's counts at the turn's start */
 static void nat_t0set(void)
 {
@@ -2625,6 +2684,9 @@ static void nat_t0set(void)
   for (int k = 0; k < 4; k++) tm_n0[k] = mq->n_gx[k];
   tm_l0 = mq->t_k[XME_T_LIST]; tm_rec0 = mq->n_rec; tm_hk0 = mq->n_hook; tm_ls0 = mq->n_list; tm_gl0 = mq->n_gxl; tm_gc0 = mq->n_gxc;
   for (int k = 0; k < 12; k++) f1_n0[k] = xl_f1_n[k];
+  for (int k = 0; k < NG6_N; k++) ng6_n0[k] = xc_nge6_n[k]; for (int k = 0; k < 6; k++) r50_n0[k] = xmp.r50_n[k];   /* gl50 */
+  for (int k = 0; k < GM51_N; k++) m51_n0[k] = glf.m51_n[k]; for (int k = 0; k < 4; k++) m51_a0[k] = xl_m51_n[k];   /* gl51 */
+  for (int k = 0; k < XL_N52_NN; k++) n52_a0[k] = xl_n52_n[k];   /* gl52 */
   ns_s0 = g_ns; ns_fst0 = g_nat_fst; for (int k = 0; k < 8; k++) ns_nf0[k] = xl_nf_n[k]; for (int k = 0; k < 4; k++) ns_km0[k] = vc_km_n[k];   /* gl34 */
   for (int k = 0; k < 3; k++) ns_nh0[k] = lw_nh_n[k];
   ns_wk0 = mq->t_k[XE_WALK]; ns_rec0 = mq->t_k[XE_REC]; ns_b0 = xmc.bytes; ns_q0 = xmc.nat_qw; ns_nb0 = mq->n_natb; ns_l0[0] = ns_ch_lists; ns_l0[1] = ns_ch_unl; ns_l0[2] = ns_ch_in;
@@ -2727,9 +2789,55 @@ static void nat_tline(const char *who, long vb0, long vb, int me)
       v = pn ? (double)(s->t[NS_PN + k] - ns_s0.t[NS_PN + k]) / us / (double)pn : 0.0; if (v == 0.0) continue;
       sw += v; fprintf(stderr, " %s %.2f,", ns_name[k], v); }
     fprintf(stderr, " sum %.2f; at the flush:", sw);
-    for (int k = NS_P_C2; k < NS_PN; k++) { double v = hn ? (double)(s->t[NS_PN + k] - ns_s0.t[NS_PN + k]) / us / (double)hn : 0.0;
+    for (int k = NS_P_C2; k < NS_P6_COOK; k++) { double v = hn ? (double)(s->t[NS_PN + k] - ns_s0.t[NS_PN + k]) / us / (double)hn : 0.0;
       sf += v; fprintf(stderr, " %s %.2f,", ns_name[k], v); }
-    fprintf(stderr, " sum %.2f\n", sf); }
+    fprintf(stderr, " sum %.2f\n", sf);
+    /* gl50 (ge/natsplit.h NS_B6W .. NS_B6F): the GE-native people (np6 records, lw_nat6) by stage at the walk, and their held calls at the
+       flush by the path xc_lit_c2 took (today's vertex loop, N-ref, N-copy); the cook's counts (ge/nge.h NG6_*) over the turn */
+    long p6 = s->p6n - ns_s0.p6n, pf[3]; double s6 = 0;
+    for (int j = 0; j < 3; j++) pf[j] = s->p6f[j] - ns_s0.p6f[j];
+    fprintf(stderr, "people np6 split vb %ld-%ld me turn (gl50; ticks a ms %u): np6 groups in the timed walks %ld, of them timed at the walk %ld, at "
+            "their flush %ld (today's path %ld, N-ref %ld, N-copy %ld; failed %ld); us a timed group by stage (each holds one read); at the walk:",
+            vb0, vb, (unsigned)mq_tdiv, s->p6seen - ns_s0.p6seen, p6, pf[0] + pf[1] + pf[2], pf[0], pf[1], pf[2], s->p6bad - ns_s0.p6bad);
+    for (int k = 0; k < NS_PN; k++) { double v; if (k >= NS_P_C2) continue;
+      v = p6 ? (double)(s->t[NS_B6W + k] - ns_s0.t[NS_B6W + k]) / us / (double)p6 : 0.0; if (v == 0.0) continue;
+      s6 += v; fprintf(stderr, " %s %.2f,", ns_name[k], v); }
+    fprintf(stderr, " sum %.2f", s6);
+    { const long en = s->n52en - ns_s0.n52en;   /* gl52 N52: the native runs' ends (every run of the turn, timed whole) */
+      if (en) fprintf(stderr, "; N52 run ends %ld, us each %.2f, us a turn's picture-share %.1f", en, (double)(s->n52e - ns_s0.n52e) / us / (double)en,
+                      (double)(s->n52e - ns_s0.n52e) / us); }
+    static const char *const p6n[3] = { "today's path", "N-ref", "N-copy" };
+    for (int j = 0; j < 3; j++) { double sj = 0; if (!pf[j]) continue;
+      fprintf(stderr, "; at the flush, %s:", p6n[j]);
+      for (int k = NS_P_C2; k < NS_PN; k++) { const double v = (double)(s->t[NS_B6F + j * NS_PN + k] - ns_s0.t[NS_B6F + j * NS_PN + k]) / us / (double)pf[j];
+        sj += v; fprintf(stderr, " %s %.2f,", ns_name[k], v); }
+      fprintf(stderr, " sum %.2f", sj); }
+    { long d[NG6_N]; for (int k = 0; k < NG6_N; k++) d[k] = xc_nge6_n[k] - ng6_n0[k];
+      fprintf(stderr, "; cook counts: converted with a cook %ld, N-ref %ld, N-copy %ld, nothing drawn %ld, declined (no match) %ld, blended vertices "
+              "redone %ld, alpha redone %ld, depth w from the cook %ld\n", d[NG6_TRY], d[NG6_REF], d[NG6_COPY], d[NG6_EMPTY], d[NG6_NO_MATCH],
+              d[NG6_BLEND_V], d[NG6_ALPHA], d[NG6_ZW]); } }
+  if (me) {   /* gl50 lever R (ge/xlme.c lw_walk, OPT2_R50): the chain-10 stage program's items the walk passed */
+    long d[6]; for (int k = 0; k < 6; k++) d[k] = xmp.r50_n[k] - r50_n0[k];
+    fprintf(stderr, "lever r vb %ld-%ld me turn R %d (gl50; 1: chain 10's items whose VU writes a later item of their half writes again are "
+            "passed): runs %ld, their items %ld, items passed %ld, STROW tags in runs %ld, runs with none passed %ld, items out of form %ld\n",
+            vb0, vb, (g_opt2 & OPT2_R50) != 0, d[0], d[1], d[2], d[3], d[4], d[5]); }
+  { long d[GM51_N], a[2], any = 0; for (int k = 0; k < GM51_N; k++) { d[k] = glf.m51_n[k] - m51_n0[k]; any |= d[k]; }   /* gl51 (ge/gelive.c gl_tex) */
+    for (int k = 0; k < 2; k++) { a[k] = xl_m51_n[k] - m51_a0[k]; any |= a[k]; }   /* gl51 bit 2 (ge/xlate.c kick_ad) */
+    if (any || m51_at(vb0 + 1))
+      fprintf(stderr, "m51 vb %ld-%ld turn word %x me %d (gl51; 1 texture by record, 2 cooked state, 4 held call): tex look-ups %ld, answered %ld, "
+              "recorded %ld, not in the table %ld, stale: mode %ld, generation %ld, entries %ld, CLUT rows %ld, CLUT id %ld; A+D packets in line "
+              "%ld, the generic way %ld\n", vb0, vb,
+              (unsigned)m51_at(vb0 + 1), me, d[GM51_ASK], d[GM51_HIT], d[GM51_REC], d[GM51_MISS], d[GM51_SW], d[GM51_GEN], d[GM51_ENT],
+              d[GM51_ROW], d[GM51_PID], a[0], a[1]); }
+  { long d[XL_N52_NN], any = 0; for (int k = 0; k < XL_N52_NN; k++) { d[k] = xl_n52_n[k] - n52_a0[k]; any |= d[k]; }   /* gl52 N52 (ge/xlate.c xl_n52_group) */
+    if (any || (m51_at(vb0 + 1) & 8))
+      fprintf(stderr, "n52 vb %ld-%ld turn word %x me %d (gl52; 8 the people natively): native groups %ld in runs %ld (not drawn now %ld); today's "
+              "way %ld: VIF %ld, path 1 %ld, entry %ld, streams %ld, A+D %ld, VU areas %ld, stream list %ld, host %ld; CLUT loads asked %ld, made "
+              "%ld, CLD 4/5 %ld; drawn at once %ld, at the end %ld, by a register %ld; VU writes at the ends %ld; textures: by record %ld "
+              "(with the rows %ld), recorded %ld, looked up %ld, memo %ld, CLUT flushes %ld\n", vb0, vb, (unsigned)m51_at(vb0 + 1), me, d[N52_GRP], d[N52_RUNS],
+              d[N52_NOW], d[N52_REF], d[N52_R_VIF], d[N52_R_PATH], d[N52_R_ENTRY], d[N52_R_UD], d[N52_R_AD], d[N52_R_AREA], d[N52_R_STACK],
+              d[N52_R_HOST], d[N52_CREQ], d[N52_CDONE], d[N52_C45], d[N52_DREAL], d[N52_DEND], d[N52_DREG], d[N52_VU], d[N52_THIT], d[N52_THITR], d[N52_TREC],
+              d[N52_TLOOK], d[N52_TMEMO], d[N52_TFLUSH]); }
   if (me && mq->ns_on) {   /* gl34 (ge/natsplit.h): the ME's time inside the native path, and the walks' time by chain */
     const NatSplit *s = &g_ns; long n = s->n - ns_s0.n, seen = s->seen - ns_s0.seen, cn = s->cal_n - ns_s0.cal_n; double us = (double)mq_tdiv / 1000.0, sum = 0;
     double nat = (double)(xmp.nat_t - nat_t0t) / mq_tdiv;
@@ -3022,7 +3130,7 @@ static void mq_frame(long vb)
     if (nge_kg && !nge_gst && vb >= nge_grow_vb()) { nge_gst = 1; nge_gfin = ge_fin_n; nge_gvb0 = vb;   /* step 2: frames from this one with the smaller arena */
       fprintf(stderr, "picture: step 2: vb %ld: frames begin with the smaller arena (%u KB); the GE's finishes %u\n", vb,
               (unsigned)((GL_PSP_ARENA - nge_kg) >> 10), (unsigned)ge_fin_n); }
-    e.h.begin = 1 | rt_nat_cull_at(vb) << 8 | (bd_cur & 0xff) << 16 | (nge_gst ? 1u << 24 : 0u);   /* (step 2: BD_NATIVE the main CPU's) */ e.h.opt = g_opt; e.h.opt2 = g_opt2; gl_now = 1; thin_due = 1; mq_c4 = (g_opt2 & OPT2_C4) != 0;
+    e.h.begin = 1 | rt_nat_cull_at(vb) << 8 | (bd_cur & 0xff) << 16 | (nge_gst ? 1u << 24 : 0u) | (uint32_t)m51_at(vb) << 25;   /* (step 2: BD_NATIVE the main CPU's; gl51: M51) */ e.h.opt = g_opt; e.h.opt2 = g_opt2; gl_now = 1; thin_due = 1; mq_c4 = (g_opt2 & OPT2_C4) != 0;
     if (gl_first_vb < 0) { gl_first_vb = vb; fprintf(stderr, "picture: the first frame begins at vb %ld\n", vb); } }
   mq_post(&e);
   if (nge_gst == 1 && nge_gok && ge_fin_n - nge_gfin >= 3) { nge_gst = 2; nge_grow(nge_p6b[0] ? nge_p6b : 0, vb);
@@ -3561,3 +3669,34 @@ void xl_psp_report(FILE *f)
                 t->found[3], t->spr_blocks, t->spr_bad, t->spr_over, t->spr_ranges, t->spr_none + glf.spr_none); } }
 #endif
 }
+#ifdef MGS2_GL
+/* gl48, MGS2_GL_STEPHOOK=<vb> (off without it).  Linked in by -Wl,--wrap=xl_psp_vblank,--wrap=xl_psp_frame,--wrap=xl_psp_gl_end (rl48.sh's
+   XLD): main_psp.c host_vb_end's calls come here; every function above is gl47's, unchanged (so its code, profile and place stay gl47's).
+   From the hook of that vblank, a hook after a vblank WITHOUT a game step (no draw-pipeline call, full or reduced: a step lasting two
+   vblanks or more, the wait word 0x18db74 >= 2) keeps the picture's frame open: the frame does not end and none begins (gl_full 0, as
+   gl47 sets it after such a vblank; gl_now held at 0 through the hook's work, then given back; skip_now as it was).  Everything else in the hook runs as
+   in gl47 (the ME's hook entry without an end or a begin, the queue, the turns, the shots).  Why: at the wait word 2 a step's transfers
+   come with the NEXT step, one vblank later than at full rate; gl47's rule ended the frame at the step-less vblank before they came, so
+   every frame of a half-rate stretch was EMPTY.  At full rate every vblank has a step: nothing changes.  me_vb + 1: this hook's vb.
+   The PC twin: boot/xlive_chk.c xlive_chk_vblank, the same rule. */
+void __real_xl_psp_vblank(uint32_t full, uint32_t reduced); void __real_xl_psp_frame(long vb); void __real_xl_psp_gl_end(void);
+static long hs_from = -2, hs_n, hs_first = -1; static int hs_hold;
+void __wrap_xl_psp_vblank(uint32_t full, uint32_t reduced)
+{
+  if (hs_from == -2) { const char *e = mgs2_getenv("MGS2_GL_STEPHOOK"); hs_from = e ? atol(e) : -1;
+    if (hs_from >= 0) fprintf(stderr, "picture: gl48 MGS2_GL_STEPHOOK from vb %ld: a hook after a vblank without a game step keeps the frame open\n", hs_from); }
+  hs_hold = hs_from >= 0 && me_vb + 1 >= hs_from && !full && !reduced;
+  const int sk = skip_now; __real_xl_psp_vblank(full, reduced);
+  if (hs_hold) { skip_now = sk; hs_n++; if (hs_first < 0) { hs_first = me_vb + 1; fprintf(stderr, "picture: gl48 MGS2_GL_STEPHOOK: the first hook that keeps the frame open is vb %ld\n", hs_first); } }
+}
+void __wrap_xl_psp_frame(long vb)
+{
+  if (!hs_hold) { __real_xl_psp_frame(vb); return; }
+  const int g = gl_now; gl_now = 0; __real_xl_psp_frame(vb); if (gl_ok == 1 && !gl_now) gl_now = g;
+}
+void __wrap_xl_psp_gl_end(void)
+{
+  if (hs_from >= 0) fprintf(stderr, "picture: gl48 MGS2_GL_STEPHOOK from vb %ld: %ld hooks kept the frame open (the first at vb %ld)\n", hs_from, hs_n, hs_first);
+  __real_xl_psp_gl_end();
+}
+#endif

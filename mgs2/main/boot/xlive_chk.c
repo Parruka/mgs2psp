@@ -387,6 +387,15 @@ static void gx_list(long vb)   /* psp/xl_psp.c gl_list's work on the frame that 
   if (gx_dz_on) { int n = 0; gxl.dz = gx_dz_arm(&gx_dz, vb, &n, 0); gxl.dzn = n; }   /* gl29: the frame's arm (xl_psp.c's mq_frame and gl_list) */
   if (gx_frame(&gxl, &gxh, &F, d) && ++gx_fail <= 50)
     fprintf(stderr, "picture: vb %ld: the list did not fit: %ld batches left out (%ld words, %ld aux bytes)\n", vb, gxl.c.dropped, gxl.c.words, gxl.c.aux);
+  { /* gl50 (twin only): MGS2_GX_LDUMP=<file>:<from vb>:<to vb>: each frame's GE list as built (its words, then its own vertex / index
+       bytes from aux + alow), after a header {vb, words, aux bytes}: lever R's direct word compare (R on against off) */
+    static FILE *ld; static long ld_a = -1, ld_b = -2; static int ld_init;
+    if (!ld_init) { const char *e = getenv("MGS2_GX_LDUMP"); ld_init = 1;
+      if (e) { char nm[512]; const char *c2 = strrchr(e, ':'), *c1 = c2 ? c2 - 1 : 0; while (c1 && c1 > e && *c1 != ':') c1--;
+        if (c1 && c1 > e && (size_t)(c1 - e) < sizeof nm) { memcpy(nm, e, (size_t)(c1 - e)); nm[c1 - e] = 0; ld_a = atol(c1 + 1); ld_b = atol(c2 + 1); ld = fopen(nm, "wb"); }
+        fprintf(stderr, "xlive: MGS2_GX_LDUMP %s (frames vb %ld-%ld)\n", ld ? "open" : "NOT open", ld_a, ld_b); } }
+    if (ld && vb >= ld_a && vb <= ld_b) { const uint32_t h[3] = { (uint32_t)vb, gxl.n, gxl.cap_aux - gxl.alow };
+      fwrite(h, 4, 3, ld); fwrite(gxl.w, 4, gxl.n, ld); fwrite(gxl.aux + gxl.alow, 1, gxl.cap_aux - gxl.alow, ld); fflush(ld); } }
   gx_drop += gxl.c.dropped; if (gxl.c.words > gx_wmax) gx_wmax = gxl.c.words; if (gxl.c.aux > gx_amax) gx_amax = gxl.c.aux;
   gx_c1p += gxl.c.c1_passes; gx_c1b += gxl.c.c1_bones; gx_c1w += gxl.c.c1_words;
   gx_c4s += gxl.c.fx_spr; gx_c4r += gxl.c.fx_lruns; gx_c4l += gxl.c.fx_lines;
@@ -413,6 +422,71 @@ static void gx_list(long vb)   /* psp/xl_psp.c gl_list's work on the frame that 
     if (gx_sem_on >= 2) { uint64_t s = gx_sem2(&gxl); gx_sem2_all = (gx_sem2_all ^ s) * 0x100000001b3ull; gx_sem2_n++;   /* native step 1 */
       fprintf(stderr, "picture: vb %ld drawn2 %016llx\n", vb, (unsigned long long)s); }
   }
+}
+/* gl51 (attic/gl51/state.md 6): MGS2_M51=<hex> the M51 word for the run, MGS2_M51_CYCLE=<hex>,<hex>,... a word for each turn of
+   MGS2_OPT_CYCLE's schedule (as MGS2_OPT2_CYCLE; turns past the list: MGS2_M51), MGS2_M51_CHK=1 each lever's check mode (twin only).
+   Bits (ge/gelive.h): 1 texture by record, 2 cooked state, 4 held call from the stub.  A frame takes its begin's word (as the PSP's hook) */
+/* gl52 (attic/gl52/state.md): MGS2_N52=1 the native people groups (M51 bit 8) for the run, MGS2_N52_CYCLE=<0|1>,... by MGS2_OPT_CYCLE's
+   turns (turns past the list: MGS2_N52) */
+static int n52_at(long vb)
+{
+  static int init, ncyc, ncfg = 7, def; static uint8_t cyc[128]; static long from = -1, n = 1;
+  if (!init) { const char *e; init = 1;
+    if ((e = getenv("MGS2_N52"))) def = atoi(e) & 1;
+    if ((e = getenv("MGS2_OPT_CYCLE"))) { int k = 0;
+      if (sscanf(e, "%ld:%ld%n", &from, &n, &k) != 2 || n <= 0) from = -1;
+      else if (e[k] == ':') { char *p = (char *)e + k; ncfg = 0; while ((*p == ':' || *p == ',') && ncfg < 128) { (void)strtoul(p + 1, &p, 16); ncfg++; } if (!ncfg) from = -1; } }
+    if ((e = getenv("MGS2_N52_CYCLE"))) { char *p = (char *)e; while (ncyc < 128 && *p) { cyc[ncyc++] = (uint8_t)(strtoul(p, &p, 10) & 1); if (*p != ',') break; p++; } }
+    if (getenv("MGS2_N52") || getenv("MGS2_N52_CYCLE"))
+      fprintf(stderr, "n52: gl52 MGS2_N52 %d, MGS2_N52_CYCLE %s (M51 bit 8: the people groups drawn natively)\n", def, getenv("MGS2_N52_CYCLE") ? getenv("MGS2_N52_CYCLE") : "none"); }
+  if (from < 0 || vb <= from) return def ? 8 : 0;
+  const int i = (int)(((vb - from - 1) / n) % ncfg);
+  return (i < ncyc ? cyc[i] : def) ? 8 : 0;
+}
+static int m51_at(long vb)
+{
+  static int init, ncyc, ncfg = 7; static uint32_t def, cyc[128]; static long from = -1, n = 1;
+  if (!init) { const char *e; init = 1;
+    if ((e = getenv("MGS2_M51"))) def = (uint32_t)strtoul(e, 0, 16);
+    if ((e = getenv("MGS2_OPT_CYCLE"))) { int k = 0;
+      if (sscanf(e, "%ld:%ld%n", &from, &n, &k) != 2 || n <= 0) from = -1;
+      else if (e[k] == ':') { char *p = (char *)e + k; ncfg = 0; while ((*p == ':' || *p == ',') && ncfg < 128) { (void)strtoul(p + 1, &p, 16); ncfg++; } if (!ncfg) from = -1; } }
+    if ((e = getenv("MGS2_M51_CYCLE"))) { char *p = (char *)e; while (ncyc < 128 && *p) { cyc[ncyc++] = (uint32_t)strtoul(p, &p, 16); if (*p != ',') break; p++; } }
+    if (getenv("MGS2_M51") || getenv("MGS2_M51_CYCLE") || getenv("MGS2_M51_CHK"))
+      fprintf(stderr, "m51: gl51 MGS2_M51 %x, MGS2_M51_CYCLE %s, MGS2_M51_CHK %s (bits: 1 texture by record, 2 cooked state, 4 held call)\n", (unsigned)def,
+              getenv("MGS2_M51_CYCLE") ? getenv("MGS2_M51_CYCLE") : "none", getenv("MGS2_M51_CHK") ? getenv("MGS2_M51_CHK") : "0"); }
+  if (from < 0 || vb <= from) return (int)def | n52_at(vb);
+  const int i = (int)(((vb - from - 1) / n) % ncfg);
+  return (int)(i < ncyc ? cyc[i] : def) | n52_at(vb);
+}
+static void n52_line(long v0, long v1, int w)   /* gl52: a turn's N52 counts (ge/xlate.h xl_n52_n) */
+{
+  static long z[XL_N52_NN]; long d[XL_N52_NN], any = 0;
+  for (int k = 0; k < XL_N52_NN; k++) { d[k] = xl_n52_n[k] - z[k]; any |= d[k]; z[k] = xl_n52_n[k]; }
+  if (!any && !(w & 8)) return;
+  fprintf(stderr, "n52 turn vb %ld-%ld word %x: native groups %ld in runs %ld (not drawn now %ld); today's way %ld: VIF %ld, path 1 %ld, entry %ld, "
+          "streams %ld, A+D %ld, VU areas %ld, stream list %ld, host %ld; CLUT loads asked %ld, made %ld, CLD 4/5 %ld; drawn at once %ld, "
+          "at the end %ld, by a register %ld; VU writes at the ends %ld; textures: by record %ld (with the rows %ld), recorded %ld, looked up %ld, memo %ld, "
+          "CLUT flushes %ld\n", v0, v1, (unsigned)w, d[N52_GRP], d[N52_RUNS], d[N52_NOW], d[N52_REF], d[N52_R_VIF], d[N52_R_PATH], d[N52_R_ENTRY],
+          d[N52_R_UD], d[N52_R_AD], d[N52_R_AREA], d[N52_R_STACK], d[N52_R_HOST], d[N52_CREQ], d[N52_CDONE], d[N52_C45], d[N52_DREAL],
+          d[N52_DEND], d[N52_DREG], d[N52_VU], d[N52_THIT], d[N52_THITR], d[N52_TREC], d[N52_TLOOK], d[N52_TMEMO], d[N52_TFLUSH]);
+}
+static void m51_frame(long vb)   /* a frame begins: its word; a line a turn (100 vblanks) with the turn's counts */
+{
+  static int chk = -1; static long t0 = -1, n0[GM51_N], a0[8]; static int w0;
+  if (chk < 0) chk = getenv("MGS2_M51_CHK") ? atoi(getenv("MGS2_M51_CHK")) & 1 : 0;
+  glf.m51 = m51_at(vb); glf.m51chk = chk; xl_m51 = glf.m51; xl_m51chk = chk;   /* (bit 2: ge/xlate.h xl_m51) */
+  if (t0 < 0) { t0 = vb / 100; w0 = glf.m51; for (int k = 0; k < GM51_N; k++) n0[k] = glf.m51_n[k]; for (int k = 0; k < 8; k++) a0[k] = xl_m51_n[k]; }
+  if (vb / 100 != t0) {
+    long d[GM51_N], a[8]; long any = 0; for (int k = 0; k < GM51_N; k++) { d[k] = glf.m51_n[k] - n0[k]; any |= d[k]; n0[k] = glf.m51_n[k]; }
+    for (int k = 0; k < 8; k++) { a[k] = xl_m51_n[k] - a0[k]; any |= a[k]; a0[k] = xl_m51_n[k]; }
+    if (any || w0) fprintf(stderr, "m51 turn vb %ld-%ld word %x: tex look-ups %ld, answered %ld, recorded %ld, not in the table %ld, stale: mode %ld, "
+                           "generation %ld, entries %ld, CLUT rows %ld, CLUT id %ld; check compared %ld, differing %ld; A+D packets in line %ld, "
+                           "the generic way %ld, check compared %ld, differing %ld, with PRE %ld; generic for NREG / descriptor %ld, EOP / FLG / NLOOP %ld, path busy %ld\n", t0 * 100, vb - 1, (unsigned)w0,
+                           d[GM51_ASK], d[GM51_HIT], d[GM51_REC], d[GM51_MISS], d[GM51_SW], d[GM51_GEN], d[GM51_ENT], d[GM51_ROW], d[GM51_PID],
+                           d[GM51_CHK], d[GM51_BAD], a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7]);
+    n52_line(t0 * 100, vb - 1, w0);
+    t0 = vb / 100; w0 = glf.m51; }
 }
 static void gb_line(const GlCount *n, int64_t db, int64_t tb, const char *what)   /* db, tb: n's data and texture bytes (psp/xl_psp.c gl_line) */
 {
@@ -1073,6 +1147,15 @@ static void on_call(void *ctx, const XlCall *c)
     if (tc && gb_now && glf.ft && glf.h.c4 && (c->entry == VC_SPR || c->entry == VC_QUAD) && !c->cont) thin_chk_s(c); }   /* task #161 */
 }
 static void on_flush(void *ctx) { (void)ctx; if (glf.nheld) { glf.hflush[0]++; gl_flush(&glf); } }   /* sb4: a transfer's end */
+/* gl52 N52 (ge/xlate.h XlN52Fn): a native people group's call as on_call / on_pass give it to the frame (gb_now); the twin's other checks
+   on a call (MGS2_XLIVE_SYNC, the digest, the texture check, the census, the probe) keep today's path */
+static int on_n52(void *ctx, int op, const XlCall *c, XlN52 *o)
+{
+  (void)ctx;
+  if (op == XL_N52_PRE) { if (sync_on || dig || tx_on || vc_on || (cur_vb >= tp_vb && cur_vb <= tp_to)) return 0; return gb_now ? gl_n52(&glf, op, c, o) : 2; }
+  if (op == XL_N52_HOLD) { ncall++; ec_add(c); if (o->hr == 1) (void)gl_n52(&glf, op, c, o); return 1; }
+  return gl_n52(&glf, op, c, o);
+}
 /* MGS2_XLIVE_RTLOG (dev): a textured primitive's TEX0 / CLAMP / TEXA / FRAME / ZBUF, texel box and what the map says of its texture's
    area: the whole, the box, and the 64 x 64 squares that hold a drawn area */
 static long rt_from = -1, rt_to = -1; static int rt_shown;
@@ -1138,6 +1221,8 @@ static void nlw_report(void)
           nlw_p.nat_core, nlw_p.nat_fed, nlw_p.nat_bad, nlw_p.nat_late, nlw_p.nat_stop, nlw_p.nat_in, nlw_p.nat_out, nlw_p.nat_part,
           nlw_c.nat_grp, nlw_p.lw_grp[1], nlw_p.lw_grp[2], nlw_p.lw_grp[3], nlw_p.lw_grp[4], nlw_p.lw_bad, (unsigned)nlw_used_max,
           (unsigned)nlw_ext_max);
+  fprintf(stderr, "nat lw r50 (gl50 lever R, ge/xlme.c lw_walk): runs %ld, their items %ld, items passed %ld, the runs' STROW tags %ld, runs "
+          "with no item passed %ld, items met out of form %ld\n", nlw_p.r50_n[0], nlw_p.r50_n[1], nlw_p.r50_n[2], nlw_p.r50_n[3], nlw_p.r50_n[4], nlw_p.r50_n[5]);
   fprintf(stderr, "nat lw people: groups planned and copied %ld (no room %ld), taken by walks from RAM %ld; merge runs %ld, groups to the core %ld, "
           "fed word by word %ld, dropped %ld, drawn at a planned walk's end %ld; groups the plans counted %ld\n", nlw_planned6, nlw_room6, nlw_direct6,
           nlw_p.np6_runs, nlw_p.np6_core, nlw_p.np6_fed, nlw_p.np6_bad, nlw_p.np6_late, nlw_c.np6_grp);   /* step 2 */
@@ -1200,8 +1285,15 @@ static void nlw_dma(uint32_t chcr, uint32_t madr, uint32_t qwc, uint32_t tadr)
     for (int b = 0; b < 2; b++) nlw_p.np6_r[b] = xc_nge_ref6[b] ? xc_nge_ref6[b] + g_np6[b].cur : 0; }
   nlw_p.ch_i = -1;   /* gl34 (no clock here: the chains are not timed) */
   { static int hc = -1; if (hc < 0) { const char *e = getenv("MGS2_NAT_HCHK"); hc = e ? atoi(e) : 0; } nlw_p.nh_chk = hc; }   /* gl34 (ge/xlme.c lw_nptr_h) */
+  nlw_p.r50 = (g_opt2 & OPT2_R50) != 0;   /* gl50 lever R (ge/xlme.c lw_walk; the PSP's from the record's opt2 by xm_switch) */
   xm_walk(&nlw_p, 1, chcr, madr, qwc, tadr, g_xl_lane, g_opt);
   M.view = 0;
+  { static FILE *rd; static int ro = -1;   /* gl50 (MGS2_R50_DUMP=<file>): after each chain-10 transfer, the vblank, the translator's state
+                                              digests and its whole VU memory as the translator sees it (4,096 words), binary, for a word
+                                              compare of lever R on and off */
+    if (ro < 0) { const char *e = getenv("MGS2_R50_DUMP"); ro = e && *e ? 1 : 0; if (ro && !(rd = fopen(e, "wb"))) ro = 0; }
+    if (ro && gl_bd_chi == 10) { static uint8_t lv[16384]; uint32_t h[5], w[2] = { (uint32_t)cur_vb, 0 };
+      xl_state_dig(h); xl_vm_logical(lv); fwrite(w, 4, 2, rd); fwrite(h, 4, 5, rd); fwrite(lv, 1, sizeof lv, rd); } }
   if (r && nlw_p.nat_b >= 0) { g_nat[nlw_p.nat_b].cur += (uint32_t)nlw_p.nat_used; nlw_direct += nlw_p.nat_used; }
   if (r && nlw_p.np6_b >= 0) { g_np6[nlw_p.np6_b].cur += (uint32_t)nlw_p.np6_used; nlw_direct6 += nlw_p.np6_used; }   /* step 2 */
   { const int ci = gl_bd_chi >= 0 && gl_bd_chi < NS_CH ? gl_bd_chi : NS_CH;   /* step 2: by chain */
@@ -1455,7 +1547,7 @@ static void setup(void)
   if (from >= 0) {
     M.seen = seen;
     if (!(map = gu_new(ram, 0))) { fprintf(stderr, "xlive: no memory for the texture sources\n"); exit(1); }
-    xl_on_call(on_call, 0); xl_on_prim(on_prim, 0); xl_uploads(map); xl_on_pass(on_pass, 0); xl_on_flush(on_flush, 0);
+    xl_on_call(on_call, 0); xl_on_prim(on_prim, 0); xl_uploads(map); xl_on_pass(on_pass, 0); xl_on_flush(on_flush, 0); xl_on_n52(on_n52, 0);   /* (gl52) */
     M.fast = getenv("MGS2_XLIVE_FAST") && atoi(getenv("MGS2_XLIVE_FAST"));
     sync_on = getenv("MGS2_XLIVE_SYNC") && atoi(getenv("MGS2_XLIVE_SYNC"));
     if (getenv("MGS2_XLIVE_NOSEEN") && atoi(getenv("MGS2_XLIVE_NOSEEN"))) M.seen = 0;
@@ -1603,9 +1695,17 @@ void xlive_chk_vblank(long vb)
   if (from == -2) setup();
   if (from < 0 || done) return;
   if (on) fprintf(stderr, "xlive: vb %ld %016llx\n", vb - 1, (unsigned long long)ph);
-  if (gb_now) { gb_frame_end(vb - 1); gb_now = 0; }
+  /* gl48, MGS2_GL_STEPHOOK=<vb> (off without it; psp/xl_psp.c xl_psp_vblank's rule): from the hook of that vblank, a hook after a vblank
+     without a game step (no draw-pipeline call: the wait word 0x18db74 >= 2) keeps the frame open: no end, no begin, skip_now as it was */
+  static long hold_from = -2, hold_n, hold_first = -1;
+  if (hold_from == -2) { hold_from = getenv("MGS2_GL_STEPHOOK") ? atol(getenv("MGS2_GL_STEPHOOK")) : -1;
+    if (hold_from >= 0) fprintf(stderr, "xlive: gl48 MGS2_GL_STEPHOOK from vb %ld\n", hold_from); }
+  const int hold = hold_from >= 0 && vb >= hold_from && g_dg_calls[0] == sk_c0 && g_dg_calls[1] == sk_c1;
+  if (hold) { hold_n++; if (hold_first < 0) { hold_first = vb; fprintf(stderr, "xlive: gl48 the first hook that keeps the frame open is vb %ld\n", vb); }
+  }
+  if (gb_now && !hold) { gb_frame_end(vb - 1); gb_now = 0; }
   { int k = (g_dg_calls[0] != sk_c0) | (g_dg_calls[1] != sk_c1) << 1; sk_c0 = g_dg_calls[0]; sk_c1 = g_dg_calls[1];   /* the vblank that ended */
-    skip_now = skip_on && k == 2;
+    if (!hold) skip_now = skip_on && k == 2;
     if (gb_on && (k & 1) && ((on && vb < to) || (!on && vb == from)) && (!gx_on || gx_seen)) { gb_now = 1; glf.h.clipfast = (g_opt & OPT_CLIP_FAST) != 0; glf.stepc = (g_opt & OPT_XL_STEPC) != 0; glf.stepc7 = (g_opt2 & OPT2_C7) != 0; glf.h.c1 = (g_opt2 & OPT2_C1) != 0; glf.h.c2 = (g_opt2 & OPT2_C2) != 0; glf.h.c3v = (g_opt2 & OPT2_C3V) != 0; glf.h.c3z = (g_opt2 & OPT2_C3Z) != 0; glf.h.c3w = (g_opt2 & OPT2_C3W) != 0; glf.h.c4 = (g_opt2 & OPT2_C4) != 0; glf.h.c4x = (g_opt2 & OPT2_C4X) != 0; glf.ram = M.mem;
 #ifdef NAT_HOOK
       { extern int rt_nat_cull_at(long); glf.h.cull = rt_nat_cull_at(vb); }   /* cull study */
@@ -1623,6 +1723,7 @@ void xlive_chk_vblank(long vb)
           fprintf(stderr, "picture: step 2: vb %ld: frames begin with the smaller arena (%u KB)\n", vb, (unsigned)((GL_PSP_ARENA - nge_x86_kg) >> 10)); }
         else if (gst == 1 && ++gn >= 3) { gst = 2; nge_grow(0, vb); } }
       gl_begin(&glf);
+      m51_frame(vb);   /* gl51 (ge/gelive.h GlFrame.m51) */
       if (gx_on && gx_first < 0) { gx_first = vb; fprintf(stderr, "picture: the first frame begins at vb %ld\n", vb); } } }
   if (on && vc_on) vc_cline(vb - 1);
   if (on) for (int k = 0; k < census_n; k++) if (census_at[k] == vb - 1) ec_report(vb - 1);
@@ -1636,6 +1737,7 @@ void xlive_chk_vblank(long vb)
   }
   cur_vb = vb; c2m_vb = vb; c3m_vb = vb; c3m_ram = M.mem;
   if (c3m_on) c3m_vblank();   /* sb13 (MGS2_C3_WATCH) */
+  if (on && vb >= to && hold_from >= 0) fprintf(stderr, "xlive: gl48 %ld hooks kept the frame open (the first at vb %ld)\n", hold_n, hold_first);
   if (on && vb >= to) { on = 0; done = 1; if (cg_on) CALLGRIND_STOP_INSTRUMENTATION; xdg_close(); if (dig) fclose(dig); dig = 0; totals();
     ec_report(vb - 1);
     if (vc_on) { const XlStats *S = xl_stats();   /* the UNPACK kinds of the window */

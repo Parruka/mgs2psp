@@ -77,6 +77,11 @@ uint64_t gu_lanes_id(GuMap *m, uint32_t bn, uint32_t lanes, int *flags);
 uint64_t gu_area_id(GuMap *m, int psm, uint32_t bp, uint32_t bw, int x0, int y0, int x1, int y1, int *flags);
 /* the identity of CLUT entries k0 .. k0 + n - 1 as the GS reads them for CPSM cpsm (gu_clut's numbering): the loads that filled their rows */
 uint64_t gu_clut_id(const GuMap *m, int cpsm, int k0, int n, int *flags);
+/* gl51 M51 bit 1 (ge/texcache.h tk_m51_rec): what gu_clut_id reads for 16 entries at CSA csa: the CLUT rows' words (1, or 2 for CT32 /
+   CT24) and their loads' identities (a load's identity never changes while a row names it: the sweep keeps it).  gu_m51_rows: their
+   count, -1 when gu_clut_id would say lost; gu_m51_same: 1 when they are now as given (so gu_clut_id would give the same answer) */
+int gu_m51_rows(const GuMap *m, int cpsm, int csa, uint32_t *w, uint64_t *id);
+int gu_m51_same(const GuMap *m, int cpsm, int csa, const uint32_t *w, const uint64_t *id, int nr);
 /* the flags gu_area_id gives for that area, without its identity (a flags-only question: each state word once, no area identity kept) */
 int gu_area_flags(GuMap *m, int psm, uint32_t bp, uint32_t bw, int x0, int y0, int x1, int y1);
 /* exact speed-ups of the two identities, on by default (runtime/host_time.h OPT_GU_MEMO, OPT_GU_CLUT; codec_speed.md step 1): gu_area_id

@@ -32,6 +32,7 @@ struct TkCache {
                                                        for their uses (the least recently used way goes) */
   uint32_t kgen; TkKeep kl; uint64_t kpid;   /* gl35 (texcache.h tk_keep_ok): the generation, the last look-up's record, um_hit's palette identity */
   int uf; struct UfE *ufe; uint8_t ufm[16];        /* sb10 T1 tk_ufront: the memo's front (made with G and T), each set's most recent way */
+  uint32_t sw;                             /* gl51 M51 (tk_m51_rec): moves with every mode setter */
 };
 #define TK_NIL 0xffffffffu
 /* gl41 heap fix (a): the entry table is made 128 KB at once (gl40: 256 entries, doubled as it filled: its last growth, 64 -> 128 KB at vb
@@ -64,9 +65,9 @@ const TkStats *tk_stats(const TkCache *c) { return &c->st; }
 #ifdef __psp__
 const void *tk_table(const TkCache *c) { return c->e; }
 #endif
-void tk_blk(TkCache *c, int mode) { c->blk = mode; c->kgen++; }
-void tk_flags(TkCache *c, int on) { c->flags = on; c->kgen++; }
-void tk_t16(TkCache *c, int on) { c->t16 = on; c->kgen++; }
+void tk_blk(TkCache *c, int mode) { c->blk = mode; c->kgen++; c->sw++; }
+void tk_flags(TkCache *c, int on) { c->flags = on; c->kgen++; c->sw++; }
+void tk_t16(TkCache *c, int on) { c->t16 = on; c->kgen++; c->sw++; }
 int tk_t16_on(const TkCache *c) { return c->t16; }
 
 /* ---- tk_pool: a free run's first 8 bytes hold the next run's unit and its own length in units ---- */
@@ -359,7 +360,7 @@ typedef struct UgE {
 typedef struct UtE { uint64_t sig, k0, cl, texa, id, pid; uint32_t use; int ent, pent; } UtE;   /* the key (sig, G's key, TEXA); when last
                                                                        used (0: never); the texture's entry and identity; the last palette
                                                                        identity and entry (a hint) */
-void tk_umemo(TkCache *c, int mode) { c->um = mode; c->kgen++; }
+void tk_umemo(TkCache *c, int mode) { c->um = mode; c->kgen++; c->sw++; }
 /* ---- sb10, Stage C step 1 T1 (stagec_notes.md 1.3): the memo's front.  Keyed by G's key (TEX0 & 0x3ffffffff, CLAMP) and the whole TEXA,
    it names the G and T entries the memo's own path found or filled for that key, with the map's generation then (GuStats xfers +
    xfer_local + drawn + dt_fail: every change to what a block holds moves it, CLUT loads do not).  The same generation: no block changed,
@@ -368,7 +369,7 @@ void tk_umemo(TkCache *c, int mode) { c->um = mode; c->kgen++; }
    the memo's own path (gu_pages_sig settles the map first, so no transfer is pending while an entry stands).  2 ways a set, 16 sets ---- */
 #define UF_SB 4
 typedef struct UfE { uint64_t k0, cl, texa, gen; struct UgE *g; struct UtE *t; } UfE;
-void tk_ufront(TkCache *c, int mode) { c->uf = mode; c->kgen++; }
+void tk_ufront(TkCache *c, int mode) { c->uf = mode; c->kgen++; c->sw++; }
 static uint64_t uf_gen(const TkCache *c) { const GuStats *u = gu_stats(c->map); return (uint64_t)(u->xfers + u->xfer_local + u->drawn + u->dt_fail); }
 static uint32_t uf_set(uint32_t h, uint64_t texa) { return (h ^ ((uint32_t)texa * 0x9e3779b1u ^ (uint32_t)(texa >> 32))) >> (32 - UF_SB); }
 static void uf_put(TkCache *c, uint32_t s, uint64_t k0, uint64_t cl, uint64_t texa, uint64_t gen, struct UgE *g, struct UtE *t)
@@ -595,3 +596,48 @@ void tk_keep_again(TkCache *c, const TkKeep *K, uint64_t t0, TkTex *o)
   o->kind = TK_TEX; o->data = e->data; o->pal = (const uint32_t *)c->e[j].data; o->npal = n; o->id = t->id; o->pal_id = K->pid; o->minalpha = e->ma;
   o->conv = 0; o->pal_conv = 0; o->ent = i; o->pal_ent = j; o->tp = &e->t; o->size = g->size;
 }
+
+/* gl51 M51 bit 1 (texcache.h) */
+uint32_t tk_m51_gen(const TkCache *c) { return (uint32_t)uf_gen(c); }
+int tk_m51_rec(TkCache *c, const TkTex *o, uint64_t t0, uint32_t gen0, TkM51 *K)
+{
+  K->ok = 0;
+  if (c->um != 1 || o->kind != TK_TEX || o->conv || o->pal_conv || (unsigned)o->ent >= (unsigned)c->cap || c->e[o->ent].id != o->id) return 0;
+  const int psm = (int)(t0 >> 20 & 63), cpsm = (int)(t0 >> 51 & 15), csa = (int)(t0 >> 56 & 31);
+  const int idx = psm == GS_T8 || psm == GS_T4 || psm == GS_T8H || psm == GS_T4HL || psm == GS_T4HH;
+  K->tid = o->id; K->i = (int16_t)o->ent; K->j = -1; K->pid = 0; K->n = 0; K->nr = 0; K->gen = gen0; K->sw = c->sw;
+  if (idx) {
+    const int n = (psm == GS_T8 || psm == GS_T8H) ? 256 : 16;
+    if (o->npal != n || (unsigned)o->pal_ent >= (unsigned)c->cap || c->e[o->pal_ent].id != (o->pal_id ^ 0x5a5a5a5a5a5a5a5aull)) return 0;
+    K->j = (int16_t)o->pal_ent; K->pid = o->pal_id; K->n = (uint16_t)n;
+    if (n == 16) { const int r = gu_m51_rows(c->map, cpsm, csa, K->row, K->lid); if (r < 1) return 0; K->nr = (uint8_t)r; }
+    else { int pf = 0; K->lid[0] = gu_clut_id(c->map, cpsm, csa * 16, n, &pf); if (pf & GU_ID_LOST) return 0; }
+    K->ok = 1;
+  } else K->ok = 2;
+  return 1;
+}
+int tk_m51_ok(TkCache *c, const TkM51 *K, uint64_t t0, int *why)
+{
+  if (!K->ok || c->um != 1 || K->sw != c->sw) { *why = 1; return 0; }
+  if (K->gen != (uint32_t)uf_gen(c)) { *why = 2; return 0; }
+  if ((unsigned)K->i >= (unsigned)c->cap || c->e[K->i].id != K->tid) { *why = 3; return 0; }
+  if (K->ok == 1) {
+    if ((unsigned)K->j >= (unsigned)c->cap || c->e[K->j].id != (K->pid ^ 0x5a5a5a5a5a5a5a5aull)) { *why = 3; return 0; }
+    const int cpsm = (int)(t0 >> 51 & 15), csa = (int)(t0 >> 56 & 31);
+    if (K->nr) { if (!gu_m51_same(c->map, cpsm, csa, K->row, K->lid, K->nr)) { *why = 4; return 0; } }
+    else { int pf = 0; const uint64_t p = gu_clut_id(c->map, cpsm, csa * 16, K->n, &pf); if ((pf & GU_ID_LOST) || p != K->lid[0]) { *why = 5; return 0; } }
+  }
+  return 1;
+}
+int tk_n52_ok(TkCache *c, const TkM51 *K)   /* gl52 N52 (texcache.h) */
+{
+  if (!K->ok || c->um != 1 || K->sw != c->sw || K->gen != (uint32_t)uf_gen(c)) return 0;
+  if ((unsigned)K->i >= (unsigned)c->cap || c->e[K->i].id != K->tid) return 0;
+  return K->ok != 1 || ((unsigned)K->j < (unsigned)c->cap && c->e[K->j].id == (K->pid ^ 0x5a5a5a5a5a5a5a5aull));
+}
+void tk_m51_again(TkCache *c, const TkM51 *K)
+{
+  touch(c, K->i);
+  if (K->ok == 1) { touch(c, K->j); pal_ma(c, K->i, K->j, K->n, K->pid); }
+}
+int tk_m51_ma(const TkCache *c, int i) { return c->e[i].ma; }

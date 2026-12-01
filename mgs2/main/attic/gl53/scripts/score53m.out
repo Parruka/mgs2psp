@@ -1,0 +1,38 @@
+== gl53 S53 [C model]: every window (vb 10-90), ms a PICTURE: main | ME (walk, ship-named) | I-misses a picture (ME side, main side)
+  t65 H m0      gl53  main  75.71 | ME 122.37 (walk 14.07, shp  6.21) | I-misses   166827 (ME   112174, main    54647)
+  t65 H         gl50  main  75.97 | ME 117.02 (walk 13.13, shp  5.66) | I-misses   159350 (ME   104218, main    55126)
+  t66 H S       gl53  main  75.33 | ME 108.30 (walk 11.19, shp  9.76) | I-misses   137349 (ME    83793, main    53550)
+  t66 HR        gl50  main  75.35 | ME 113.06 (walk 11.62, shp  5.65) | I-misses   154847 (ME   100889, main    53953)
+  t67 H m0      gl53  main  75.64 | ME 120.53 (walk 13.78, shp  6.03) | I-misses   164162 (ME   109968, main    54189)
+  t67 H         gl50  main  75.36 | ME 115.46 (walk 12.90, shp  5.46) | I-misses   156230 (ME   102064, main    54161)
+  t68 H X       gl53  main  75.11 | ME  88.29 (walk 10.83, shp  0.00) | I-misses   129281 (ME    75498, main    53778)
+  t68 HR        gl50  main  74.75 | ME 111.04 (walk 11.39, shp  5.37) | I-misses   152173 (ME    98279, main    53888)
+  t69 H m0      gl53  main  75.73 | ME 121.14 (walk 13.84, shp  6.13) | I-misses   165928 (ME   111097, main    54825)
+  t69 H         gl50  main  75.49 | ME 116.10 (walk 12.97, shp  5.56) | I-misses   157957 (ME   103170, main    54781)
+  t70 DHR m0    gl53  main  66.19 | ME 117.17 (walk 11.81, shp  6.12) | I-misses   160755 (ME   112626, main    48124)
+  t70 DH        gl50  main  65.94 | ME 117.12 (walk 12.39, shp  5.71) | I-misses   153566 (ME   105432, main    48129)
+  t71 DHR S     gl53  main  66.81 | ME 109.79 (walk  9.95, shp  9.79) | I-misses   135932 (ME    87426, main    48501)
+  t71 DHR       gl50  main  66.87 | ME 119.46 (walk 11.50, shp  5.79) | I-misses   156210 (ME   107157, main    49048)
+  t72 DHR m0    gl53  main  67.93 | ME 124.90 (walk 12.60, shp  6.43) | I-misses   169595 (ME   119925, main    49665)
+  t72 DH        gl50  main  67.58 | ME 124.42 (walk 12.93, shp  5.93) | I-misses   161589 (ME   111919, main    49665)
+  t73 DHR X     gl53  main  66.43 | ME  89.76 (walk  9.47, shp  0.00) | I-misses   126105 (ME    78619, main    47482)
+  t73 DHR       gl50  main  67.33 | ME 121.02 (walk 11.57, shp  6.01) | I-misses   158156 (ME   109368, main    48783)
+  t74 DHR m0    gl53  main  66.53 | ME 125.00 (walk 12.65, shp  6.47) | I-misses   167838 (ME   119966, main    47866)
+  t74 DH        gl50  main  66.72 | ME 124.49 (walk 12.95, shp  5.95) | I-misses   160255 (ME   111964, main    48285)
+  t75 F m0      gl53  main 125.74 | ME 131.04 (walk 14.81, shp  6.32) | I-misses   219008 (ME   120442, main    98559)
+  t75 F         gl50  main 125.46 | ME 126.66 (walk 13.80, shp  5.81) | I-misses   210106 (ME   111506, main    98593)
+  t76 F S       gl53  main 125.89 | ME 117.32 (walk 12.08, shp  9.65) | I-misses   191014 (ME    92253, main    98753)
+  t76 FR        gl50  main 125.74 | ME 122.49 (walk 12.37, shp  5.69) | I-misses   206566 (ME   107361, main    99198)
+  t77 F m0      gl53  main 125.64 | ME 130.45 (walk 14.64, shp  6.22) | I-misses   217845 (ME   119487, main    98351)
+  t77 F         gl50  main 125.36 | ME 126.07 (walk 13.67, shp  5.73) | I-misses   208894 (ME   110504, main    98382)
+== PAIRS (gl53 run): each lever turn minus the mean of its two m0 neighbours (same rate, dry, R) [C model]; the PSP has given 0.5-0.7x of ME model figures
+  t66 H S       vs t65 t67: ME -13.15 (walk -2.73, shp +3.64), main -0.34 ms a picture; I-misses ME side -27278, main side -867
+  t68 H X       vs t67 t69: ME -32.55 (walk -2.98, shp -6.08), main -0.57 ms a picture; I-misses ME side -35035, main side -729
+  t71 DHR S     vs t70 t72: ME -11.24 (walk -2.25, shp +3.52), main -0.26 ms a picture; I-misses ME side -28850, main side -393
+  t73 DHR X     vs t72 t74: ME -35.18 (walk -3.15, shp -6.44), main -0.80 ms a picture; I-misses ME side -41327, main side -1284
+  t76 F S       vs t75 t77: ME -13.43 (walk -2.64, shp +3.37), main +0.20 ms a picture; I-misses ME side -27711, main side +299
+== THE SHIP [C model], ms a PICTURE (today = -X pair; with S53 = S pair - X pair; ME with S53 = the m0 neighbours' ME + S pair)
+  half rate, rain: ship today 32.55, with S53 19.40 (S pair -13.15, X pair -32.55); ME today 121.14, with S53 107.99  GATE (ship <= ~5 AND ME <= ~85): NOT MET
+  half rate, dry R: ship today 35.18, with S53 23.94 (S pair -11.24, X pair -35.18); ME today 122.99, with S53 111.75
+  full rate, rain: S pair -13.43; ME today 130.75, with S53 117.32 (no X turn: ship not split)
+  gl53 - gl50 on the 5 windows with the same work (m0, R as gl50: t65 t67 t69 t75 t77) [C model]: ME +4.84 (walk +0.94), main +0.16 ms a picture; I-misses ME side +8341, main side -95
