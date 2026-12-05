@@ -4,7 +4,7 @@ description: RE Code Veronica PSP port: PC folder, repo, disc found (Dreamcast, 
 metadata:
   type: project
 ---
-- Started 2026-12-01 (thread "Port Resident Evil Code Veronica to PSP", cmsg_01Tzc8YgQrnPXLpp31PGjWVPY51V7erXQQHCQ23dgP8Bw5). Same method as MGS2 ([[mgs2-rules]], skill psp-recomp-port-method).
+- Started 2026-12-01 (thread "Port Resident Evil Code Veronica to PSP"). Same method as MGS2 ([[mgs2-rules]], skill psp-recomp-port-method).
 - PC folder: C:\Users\Airo\Desktop\mg2 port\RECVPSP (game in RECVPSP\ORIGINALGAME). Repo: Parruka/RECVPSP (private, our work only, README map).
 - DISC FOUND 2026-12-01 01:55 UTC: ORIGINALGAME holds the DREAMCAST GD-ROM (USA, T1204N, V1.000 2000-02-23, 2 discs, redump .cue/.bin, 3 tracks each), NOT PS2 SLUS-20184. Asked Ffm on a card which to use (recommended PS2: recvx-decomp + MIPS reuse). Supersedes the 2026-11-28 note in [[port-candidates]] that the owned disc is SLUS-20184 until Ffm answers.
 - DECIDED (Ffm card 2026-12-01 01:55 UTC): PS2 CVX SLUS-20184 is the port's disc. Waiting for Ffm to put the PS2 ISO in ORIGINALGAME. DC disc kept as reference only; its 1ST_READ.BIN md5 5cfe3316... = recv-dc-decomp target [C].

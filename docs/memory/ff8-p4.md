@@ -14,7 +14,7 @@ metadata:
 
 **Memory [I]:** PSP = emulator - 5,120 KB [C]. Largest new heap block at the end: ~6.1 MB (p3-like session), ~3.8 MB (p1-like). Heap buffers fixed or freed.
 
-**Picture [C emulator]:** p1 fight <=0.7% (lever 2's full check: avg 0.7, worst 1.3%); p3 fight avg 1.3%, worst checked 5.2%; world map up to 6.3% (p3's EBOOT: 24% with big steps = the texture-half bug, now fixed). All p4 excess is ONE colour step in see-through dithered primitives (GE blends the 8-bit source; the PS1 truncates the source to 5 bits first). CARD cmsg_01Tzc8YgQrnPXLpp31PGjWVPQsu4c8hezZdNCP1TqtgzTV ANSWERED by Ffm 2026-11-17 23:27: "A. Only bigger steps count" = one-step colour differences do NOT count in the 2-3% margin; only pixels off by 2+ steps (of 32) count. p4 stays, the GE keeps the fight. Open: the Quezacotl summon (scripted test, [[ff8-fx-families]]) has up to 17% of pixels off by 2+ steps (emulator, side by side look the same); cause to find before the effects build.
+**Picture [C emulator]:** p1 fight <=0.7% (lever 2's full check: avg 0.7, worst 1.3%); p3 fight avg 1.3%, worst checked 5.2%; world map up to 6.3% (p3's EBOOT: 24% with big steps = the texture-half bug, now fixed). All p4 excess is ONE colour step in see-through dithered primitives (GE blends the 8-bit source; the PS1 truncates the source to 5 bits first). CARD ANSWERED by Ffm 2026-11-17 23:27: "A. Only bigger steps count" = one-step colour differences do NOT count in the 2-3% margin; only pixels off by 2+ steps (of 32) count. p4 stays, the GE keeps the fight. Open: the Quezacotl summon (scripted test, [[ff8-fx-families]]) has up to 17% of pixels off by 2+ steps (emulator, side by side look the same); cause to find before the effects build.
 
 **Read in p4's log:** done, below.
 
